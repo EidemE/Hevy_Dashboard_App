@@ -61,9 +61,13 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    
+
+    // Pas de rechargement du stockage ici : le sélecteur de fichiers met l'app
+    // en pause puis la reprend, ce qui rechargeait les anciennes données pendant
+    // un import. Toutes les écritures passent par le provider, déjà à jour.
     if (state == AppLifecycleState.resumed) {
-      _importProvider.loadSavedData();
+      final lastImport = _importProvider.lastImportDate;
+      if (lastImport != null) _maybeShowWebReminder(lastImport);
     }
   }
 
@@ -104,6 +108,10 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   }
 
   void _handleImportUpdates() {
+    // Pendant un chargement/import, l'état est transitoire : sans ce garde-fou,
+    // le démarrage annulait le rappel et effaçait le marqueur "déjà rappelé".
+    if (_importProvider.isLoading) return;
+
     final lastImport = _importProvider.lastImportDate;
 
     if (lastImport == null) {

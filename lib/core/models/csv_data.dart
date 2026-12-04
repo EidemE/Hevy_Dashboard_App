@@ -6,6 +6,9 @@ import 'weight_unit.dart';
 import '../utils/exercise_utils.dart';
 
 class CsvData {
+  /// Version du format stocké. v2 : poids d'assistance négatifs (exercices assistés).
+  static const int schemaVersion = 2;
+
   final List<Workout> workouts;
   final DateTime importedAt;
   final WeightUnit weightUnit;
@@ -48,12 +51,17 @@ class CsvData {
           )
           .toList(),
       'importedAt': importedAt.toIso8601String(),
+      'schemaVersion': schemaVersion,
       'weightUnit': weightUnit.name,
     };
   }
 
   // JSON parsing
   factory CsvData.fromJson(Map<String, dynamic> json) {
+    final int storedVersion = (json['schemaVersion'] as num?)?.toInt() ?? 1;
+    // v1 : la détection des exercices assistés ne fonctionnait pas, les poids
+    // d'assistance étaient stockés en positif.
+    final bool migrateAssisted = storedVersion < 2;
     return CsvData(
       workouts: (json['workouts'] as List<dynamic>).map((dynamic workoutJson) {
         final Map<String, dynamic> workoutMap =
@@ -68,6 +76,9 @@ class CsvData {
           ) {
             final Map<String, dynamic> exerciseMap =
                 exerciseJson as Map<String, dynamic>;
+            final String exerciseName = exerciseMap['name'] as String;
+            final bool negateWeights =
+                migrateAssisted && ExerciseUtils.isAssisted(exerciseName);
             return Exercise(
               name: exerciseMap['name'] as String,
               comment: exerciseMap['comment'] as String,
@@ -82,7 +93,7 @@ class CsvData {
                         type.toString().split('.').last == setMap['type'],
                   ),
                   repetitions: setMap['repetitions'] as int,
-                  weight: setMap['weight'] != null ? (setMap['weight'] as num).toDouble() : null,
+                  weight: _readStoredWeight(setMap['weight'], negate: negateWeights),
                   rpe: setMap['rpe'] != null ? (setMap['rpe'] as num).toDouble() : null,
                 );
               }).toList(),
@@ -93,6 +104,12 @@ class CsvData {
       importedAt: DateTime.parse(json['importedAt'] as String),
       weightUnit: WeightUnitParsing.fromStorageValue(json['weightUnit'] as String?),
     );
+  }
+
+  static double? _readStoredWeight(Object? raw, {required bool negate}) {
+    if (raw == null) return null;
+    final double weight = (raw as num).toDouble();
+    return negate && weight > 0 ? -weight : weight;
   }
 
   // Date parsing (exports may vary by device language/locale)
@@ -141,14 +158,19 @@ class CsvData {
 
     List<Workout> workouts = [];
     Workout? currentWorkout;
+    // Une séance est identifiée par son titre ET son heure de début :
+    // deux séances consécutives peuvent porter le même titre.
+    String? currentWorkoutKey;
 
     for (final List<dynamic> row in dataRows) {
-      if (row.isNotEmpty) {
-        if (row[0].toString() != currentWorkout?.name) {
+      if (row.length >= 14) {
+        final String workoutKey = '${row[0]}\u0000${row[1]}';
+        if (workoutKey != currentWorkoutKey) {
           if (currentWorkout != null && currentWorkout.exercises.isNotEmpty) {
             workouts.add(currentWorkout);
           }
 
+          currentWorkoutKey = workoutKey;
           currentWorkout = Workout(
             name: row[0].toString(),
             description: row[3].toString(),
@@ -158,10 +180,11 @@ class CsvData {
           );
         }
 
-        final int? repetitions = int.tryParse(row[10].toString());
-        if (repetitions == null) {
-          continue;
-        }
+        // Séries sans répétitions (cardio, gainage, marche du fermier...) :
+        // conservées avec 0 répétition pour ne pas perdre la séance ni l'exercice.
+        final int repetitions = int.tryParse(row[10].toString().trim()) ??
+            double.tryParse(row[10].toString().trim())?.round() ??
+            0;
 
         if (currentWorkout!.exercises.isEmpty || row[4].toString() != currentWorkout.exercises.last.name) {
           currentWorkout.exercises.add(

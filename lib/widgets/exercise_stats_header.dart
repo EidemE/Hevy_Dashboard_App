@@ -120,6 +120,9 @@ class ExerciseStatsHeader extends StatelessWidget {
   }
 
   String _formatWeight(BuildContext context, double weight, String exerciseName) {
+    // Exercice sans charge (poids du corps, cardio...). Pour un exercice lesté ou
+    // assisté, 0 a un sens (sans lest / sans assistance) et reste affiché.
+    if (weight == 0 && !ExerciseUtils.isDualChart(exerciseName)) return '-';
     final provider = Provider.of<ImportProvider>(context, listen: false);
     final unitLabel = provider.weightUnitLabel;
     final label = '${weight.toStringAsFixed(1)} $unitLabel';
@@ -128,7 +131,8 @@ class ExerciseStatsHeader extends StatelessWidget {
   }
 
   String _formatTotalWeight(BuildContext context, double totalWeight, String exerciseName) {
-    if (ExerciseUtils.isDualChart(exerciseName) || totalWeight == 0) {
+    // Volume (poids × reps). L'assistance n'est pas une charge soulevée.
+    if (ExerciseUtils.isAssisted(exerciseName) || totalWeight == 0) {
       return '-';
     }
 

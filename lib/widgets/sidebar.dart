@@ -14,13 +14,12 @@ class Sidebar extends StatelessWidget {
       // Android deep link + fallback
       if (!kIsWeb && Platform.isAndroid) {
         final Uri appUri = Uri.parse("android-app://com.hevy");
-        if (await canLaunchUrl(appUri)) {
-          await launchUrl(
-            appUri,
-            mode: LaunchMode.externalApplication,
-          );
+        if (await canLaunchUrl(appUri) &&
+            await launchUrl(appUri, mode: LaunchMode.externalApplication)) {
+          return; // Hevy est ouvert : ne pas ouvrir aussi le Play Store
         }
-      
+
+        // Hevy n'est pas installé : page Play Store de Hevy
         final playStoreUri = Uri.parse('https://play.google.com/store/apps/details?id=com.hevy');
         if (await canLaunchUrl(playStoreUri)) {
           await launchUrl(playStoreUri, mode: LaunchMode.externalApplication);

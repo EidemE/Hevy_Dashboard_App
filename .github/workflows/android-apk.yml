@@ -1,0 +1,77 @@
+name: Build Android APK
+
+# Construit l'APK signé et l'attache à la release GitHub du tag donné.
+# Appelé par "Tag and release on main" (un tag poussé avec GITHUB_TOKEN ne déclenche
+# pas d'autre workflow), ou lancé manuellement pour reconstruire l'APK d'une release.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag de la release (ex. v1.3.0)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la release (ex. v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Decode keystore
+        run: |
+          mkdir -p key
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > key/upload-keystore.jks
+
+      - name: Write key.properties
+        run: |
+          cat > key/key.properties << 'EOF'
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          storeFile=upload-keystore.jks
+          EOF
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Rename APK and compute checksum
+        run: |
+          APK_NAME="hevy-dashboard-${{ inputs.tag }}.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+
+      - name: Upload APK to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" "$APK_NAME" "$APK_NAME.sha256" --clobber --repo "${{ github.repository }}"

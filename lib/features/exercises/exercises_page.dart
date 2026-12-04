@@ -171,6 +171,8 @@ class _ExercisesPageState extends State<ExercisesPage> {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12.0),
                         child: ExerciseChartCard(
+                          // La clé lie l'état (année choisie) à l'exercice, pas à sa position
+                          key: ValueKey(filteredAndSorted[index].name),
                           stats: filteredAndSorted[index],
                           csvData: provider.data,
                         ),

@@ -45,6 +45,24 @@
                 <data android:pathPattern=".*\\.csv" />
             </intent-filter>
         </activity>
+        <!-- android_alarm_manager_plus : composants requis par le plugin (non déclarés
+             dans son propre manifeste). Sans eux, l'alarme du rappel d'import ne se
+             déclenchait jamais et la reprogrammation après redémarrage échouait. -->
+        <service
+            android:name="dev.fluttercommunity.plus.androidalarmmanager.AlarmService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false"/>
+        <receiver
+            android:name="dev.fluttercommunity.plus.androidalarmmanager.AlarmBroadcastReceiver"
+            android:exported="false"/>
+        <receiver
+            android:name="dev.fluttercommunity.plus.androidalarmmanager.RebootBroadcastReceiver"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

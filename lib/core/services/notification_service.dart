@@ -35,7 +35,7 @@ void importReminderAlarmCallback() async {
       final plugin = FlutterLocalNotificationsPlugin();
       
       const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
-      await plugin.initialize(const InitializationSettings(android: androidInit));
+      await plugin.initialize(settings: const InitializationSettings(android: androidInit));
       
       const androidDetails = AndroidNotificationDetails(
         'import_reminder',
@@ -49,10 +49,10 @@ void importReminderAlarmCallback() async {
       final body = prefs.getString('reminder_body') ?? 'Time to check your workouts';
       
       await plugin.show(
-        1001,
-        title,
-        body,
-        const NotificationDetails(android: androidDetails),
+        id: 1001,
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(android: androidDetails),
       );
       
       await prefs.setString(NotificationService.lastReminderKeyPublic, lastImportStr);
@@ -102,7 +102,7 @@ class NotificationService {
       android: androidInit,
     );
 
-    await _plugin.initialize(initSettings);
+    await _plugin.initialize(settings: initSettings);
     _initialized = true;
 
     await _requestPermissions();
@@ -147,7 +147,7 @@ class NotificationService {
 
     await init();
 
-    await _plugin.cancel(_importReminderId);
+    await _plugin.cancel(id: _importReminderId);
 
     final scheduledAt = lastImportDate.add(_importReminderDelay);
     final now = DateTime.now();
@@ -158,8 +158,12 @@ class NotificationService {
     await prefs.setString('reminder_title', title);
     await prefs.setString('reminder_body', body);
 
-    if (scheduledAt.isBefore(now)) {
-      // Don't show immediately on fresh import, wait for the delay
+    if (!_isAndroid) return;
+
+    if (!scheduledAt.isAfter(now)) {
+      // Échéance dépassée (app rouverte après le délai, alarme perdue...) :
+      // rappeler maintenant, une seule fois par import.
+      await _showIfNotAlreadyReminded(lastImportDate, title, body);
       return;
     }
 
@@ -173,7 +177,8 @@ class NotificationService {
       importReminderAlarmCallback,
       exact: true,
       wakeup: true,
-      rescheduleOnReboot: false,
+      // Permission RECEIVE_BOOT_COMPLETED déclarée : l'alarme survit au redémarrage
+      rescheduleOnReboot: true,
     );
   }
 
@@ -192,7 +197,7 @@ class NotificationService {
       return;
     }
 
-    await _plugin.cancel(_importReminderId);
+    await _plugin.cancel(id: _importReminderId);
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_lastReminderKey);
@@ -234,10 +239,10 @@ class NotificationService {
     }
 
     await _plugin.show(
-      _importReminderId,
-      title,
-      body,
-      _buildDetails(),
+      id: _importReminderId,
+      title: title,
+      body: body,
+      notificationDetails: _buildDetails(),
     );
 
     await prefs.setString(_lastReminderKey, lastImportIso);

@@ -2,8 +2,7 @@ import '../models/csv_data.dart';
 import '../models/exercise_stats.dart';
 import '../models/workout.dart';
 import '../models/exercise.dart';
-import '../models/set.dart' as exercise_set;
-import '../utils/exercise_utils.dart';
+import '../utils/workout_metrics.dart';
 
 class StatsService {
   // Stats aggregation
@@ -50,25 +49,21 @@ class _ExerciseAggregator {
 
   void addExercise(Exercise exercise, DateTime workoutDate) {
     totalSets += exercise.sets.length;
+    totalWeight += WorkoutMetrics.exerciseVolume(exercise);
 
-    final isClassic = ExerciseUtils.isClassic(exercise.name);
+    // Séries de travail uniquement (échec et dégressives comprises)
+    final double? sessionMax = WorkoutMetrics.maxWorkingWeight(exercise);
+    if (sessionMax != null) {
+      if (maxWeight == null || sessionMax > maxWeight!) {
+        maxWeight = sessionMax;
+      }
 
-    for (final set in exercise.sets) {
-      if (set.type == exercise_set.SetType.classic && set.weight != null) {
-        if (maxWeight == null || set.weight! > maxWeight!) {
-          maxWeight = set.weight!;
-        }
-
-        if (lastWeightDate == null || workoutDate.isAfter(lastWeightDate!)) {
-          lastWeight = set.weight!;
-          lastWeightDate = workoutDate;
-        } else if (workoutDate == lastWeightDate) {
-          lastWeight = set.weight!;
-        }
-
-        if (isClassic && set.weight! > 0) {
-          totalWeight += set.weight!;
-        }
+      // "Dernier" = charge la plus lourde de la séance la plus récente
+      if (lastWeightDate == null || workoutDate.isAfter(lastWeightDate!)) {
+        lastWeight = sessionMax;
+        lastWeightDate = workoutDate;
+      } else if (workoutDate == lastWeightDate && sessionMax > lastWeight) {
+        lastWeight = sessionMax;
       }
     }
 
