@@ -1,10 +1,24 @@
 name: Build and publish Docker image
 
+# Appelé par "Tag and release on main" : un tag poussé avec GITHUB_TOKEN ne
+# déclenche pas d'autre workflow, le déclencheur sur tag ne suffit donc pas.
+# Le déclencheur sur tag reste utile pour un tag poussé à la main.
 on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Tag de la release (ex. v1.3.0)"
+        required: true
+        type: string
   push:
     tags:
       - "v*.*.*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag à publier (vide = branche sélectionnée)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -19,6 +33,9 @@ jobs:
     steps:
       - name: Check out code
         uses: actions/checkout@v4
+        with:
+          # Tag fourni (appel ou lancement manuel), sinon la ref de l'événement
+          ref: ${{ inputs.tag || github.ref }}
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
