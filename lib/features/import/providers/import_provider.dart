@@ -56,69 +56,104 @@ class ImportProvider extends ChangeNotifier {
     _weightUnit = unit;
   }
 
+  // Incrémenté à chaque import : un chargement lancé avant un import
+  // ne doit pas écraser les données fraîchement importées.
+  int _importGeneration = 0;
+
+  @visibleForTesting
+  void setDataForTesting(List<CsvData> data) {
+    _data = data;
+    _exerciseStats = _statsService.calculateExerciseStats(data);
+    _lastImportDate = data.isNotEmpty ? data.first.importedAt : null;
+    _setWeightUnit(data.isNotEmpty ? data.first.weightUnit : WeightUnit.kg);
+    notifyListeners();
+  }
+
   // Charger les données au démarrage
   Future<void> loadSavedData() async {
+    final int generation = _importGeneration;
     _isLoading = true;
     _errorType = null;
     notifyListeners();
 
     try {
-      _data = await _storageService.loadCsvData();
-      _exerciseStats = await _storageService.loadExerciseStats();
-      _setWeightUnit(await _storageService.loadWeightUnit());
-      if (_data.isNotEmpty) {
-        _lastImportDate = _data.first.importedAt;
-      }
+      final List<CsvData> data = await _storageService.loadCsvData();
+      final WeightUnit weightUnit = await _storageService.loadWeightUnit();
+      if (generation != _importGeneration) return; // un import a eu lieu entre-temps
+
+      _data = data;
+      _setWeightUnit(weightUnit);
+      // Recalculées depuis les données : les règles de calcul peuvent évoluer
+      // entre deux versions sans imposer un réimport.
+      _exerciseStats = _statsService.calculateExerciseStats(_data);
+      _lastImportDate = _data.isNotEmpty ? _data.first.importedAt : null;
     } catch (e) {
-      // Si les données sont corrompues, les effacer
+      // Ne jamais effacer le stockage ici : une erreur passagère ferait perdre
+      // l'import de l'utilisateur. Un nouvel import écrasera les données illisibles.
       debugPrint('Erreur lors du chargement des données: $e');
-      _errorType = ImportErrorType.savedDataCorrupted;
-      await _storageService.clearCsvData();
-      _data = [];
-      _exerciseStats = [];
-      _lastImportDate = null;
-      _setWeightUnit(WeightUnit.kg);
+      if (generation == _importGeneration) {
+        _errorType = ImportErrorType.savedDataCorrupted;
+        _data = [];
+        _exerciseStats = [];
+        _lastImportDate = null;
+        _setWeightUnit(WeightUnit.kg);
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (generation == _importGeneration) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   // Importer un nouveau fichier CSV
   Future<void> importCsv() async {
+    final PlatformFile? file;
     try {
       // Sélectionner le fichier
-      final FilePickerResult? result = await FilePicker.platform.pickFiles(
+      file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: <String>['csv'],
-        withData: true, // Important pour Web
       );
-
-      if (result == null || result.files.isEmpty) {
-        return; // L'utilisateur a annulé
-      }
-
-      _isLoading = true;
-      _errorType = null;
+    } catch (e) {
+      debugPrint('Erreur lors de la sélection du fichier: $e');
+      _errorType = ImportErrorType.readFile;
       notifyListeners();
+      return;
+    }
 
-      final PlatformFile file = result.files.first;
-      
-      // Lire le contenu du fichier
-      final String csvContent;
-      if (kIsWeb) {
-        // Sur Web, utiliser bytes
-        if (file.bytes == null) {
-          throw ImportException(ImportErrorType.readFile);
-        }
-        csvContent = utf8.decode(file.bytes!);
-      } else {
-        // Sur mobile, utiliser le chemin
-        if (file.bytes == null) {
-          throw ImportException(ImportErrorType.invalidFilePath);
-        }
-        csvContent = utf8.decode(file.bytes!);
+    if (file == null) {
+      return; // L'utilisateur a annulé
+    }
+
+    final PlatformFile pickedFile = file;
+    await _runImport(() async {
+      try {
+        return await pickedFile.readAsBytes();
+      } catch (_) {
+        throw ImportException(ImportErrorType.readFile);
       }
+    });
+  }
+
+  // Importer depuis un chemin de fichier (pour le partage Android)
+  Future<void> importCsvFromPath(String filePath) async {
+    await _runImport(() async {
+      if (filePath.trim().isEmpty) {
+        throw ImportException(ImportErrorType.invalidFilePath);
+      }
+      return File(filePath).readAsBytes();
+    });
+  }
+
+  Future<void> _runImport(Future<Uint8List> Function() readBytes) async {
+    _importGeneration++;
+    _isLoading = true;
+    _errorType = null;
+    notifyListeners();
+
+    try {
+      final String csvContent = utf8.decode(await readBytes());
 
       // Parser le CSV
       final List<CsvData> parsedData = await _csvService.parseCsv(csvContent);
@@ -129,16 +164,15 @@ class ImportProvider extends ChangeNotifier {
       }
 
       // Sauvegarder (écrase les données précédentes)
+      final List<ExerciseStats> stats = _statsService.calculateExerciseStats(parsedData);
+      await _storageService.saveCsvData(parsedData);
+      await _storageService.saveWeightUnit(parsedData.first.weightUnit);
+      await _storageService.saveExerciseStats(stats);
+
       _data = parsedData;
-      _setWeightUnit(_data.first.weightUnit);
-      _lastImportDate = DateTime.now();
-      await _storageService.saveCsvData(_data);
-      await _storageService.saveWeightUnit(_weightUnit);
-
-      // Calculer et sauvegarder les statistiques d'exercices
-      _exerciseStats = _statsService.calculateExerciseStats(_data);
-      await _storageService.saveExerciseStats(_exerciseStats);
-
+      _exerciseStats = stats;
+      _setWeightUnit(parsedData.first.weightUnit);
+      _lastImportDate = parsedData.first.importedAt;
       _errorType = null;
     } catch (e) {
       debugPrint('Erreur technique lors de l\'importation: $e');
@@ -151,51 +185,6 @@ class ImportProvider extends ChangeNotifier {
     }
   }
 
-  // Importer depuis un chemin de fichier (pour le partage Android)
-  Future<void> importCsvFromPath(String filePath) async {
-    _isLoading = true;
-    _errorType = null;
-    notifyListeners();
-
-    try {
-      if (filePath.trim().isEmpty) {
-        throw ImportException(ImportErrorType.invalidFilePath);
-      }
-      // Lire le fichier depuis le chemin
-      final file = File(filePath);
-      final bytes = await file.readAsBytes();
-      final csvContent = utf8.decode(bytes);
-
-      // Parser le CSV
-      final List<CsvData> parsedData = await _csvService.parseCsv(csvContent);
-
-      // Valider les données
-      if (!_csvService.validateCsvFormat(parsedData)) {
-        throw ImportException(ImportErrorType.invalidFormat);
-      }
-
-      // Sauvegarder
-      _data = parsedData;
-      _setWeightUnit(_data.first.weightUnit);
-      _lastImportDate = DateTime.now();
-      await _storageService.saveCsvData(_data);
-      await _storageService.saveWeightUnit(_weightUnit);
-
-      // Calculer et sauvegarder les statistiques
-      _exerciseStats = _statsService.calculateExerciseStats(_data);
-      await _storageService.saveExerciseStats(_exerciseStats);
-
-      _errorType = null;
-    } catch (e) {
-      debugPrint('Erreur technique lors de l\'importation depuis le partage: $e');
-      _errorType = _mapImportException(e);
-      // Ne pas effacer les données existantes en cas d'erreur
-      // _data reste inchangé pour conserver l'import précédent
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
 
   // Effacer toutes les données
   Future<void> clearData() async {

@@ -1,7 +1,9 @@
 /// Exercise type helpers.
 class ExerciseUtils {
-  static const List<String> _weightedTokens = ['(Lesté', '(Weighted)'];
-  static const List<String> _assistedTokens = ['(Assisté', '(Assisted)'];
+  // Comparés au nom en minuscules : "Dips (Lesté)", "Hyperextension Lestée",
+  // "Traction (Assistée)", "Pull Up (Assisted)", "Dip (Weighted)"...
+  static const List<String> _weightedTokens = ['lesté', 'weighted'];
+  static const List<String> _assistedTokens = ['assisté', 'assisted'];
 
   static bool _containsAny(String exerciseName, List<String> tokens) {
     final lowerName = exerciseName.toLowerCase();

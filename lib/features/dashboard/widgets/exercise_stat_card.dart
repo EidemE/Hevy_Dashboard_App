@@ -24,14 +24,11 @@ class ExerciseStatCard extends StatelessWidget {
           ),
         ],
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: ExerciseStatsHeader(
-            stats: stats,
-            showLastWeight: true,
-          ),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: ExerciseStatsHeader(
+          stats: stats,
+          showLastWeight: true,
         ),
       ),
     );

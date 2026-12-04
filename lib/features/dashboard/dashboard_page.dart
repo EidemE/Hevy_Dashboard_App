@@ -6,6 +6,7 @@ import '../../widgets/sidebar.dart';
 import '../import/providers/import_provider.dart';
 import 'widgets/exercise_stat_card.dart';
 import '../../core/routing/app_router.dart';
+import '../../core/utils/workout_metrics.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -145,19 +146,9 @@ class DashboardPage extends StatelessWidget {
           LayoutBuilder(
             builder: (context, constraints) {
               // Global stats
-              double totalWeight = 0;
-              for (var csvData in provider.data) {
-                for (var workout in csvData.workouts) {
-                  for (var exercise in workout.exercises) {
-                    for (var set in exercise.sets) {
-                      final weight = set.weight ?? 0;
-                      if (weight > 0) {
-                        totalWeight += weight;
-                      }
-                    }
-                  }
-                }
-              }
+              final double totalWeight = WorkoutMetrics.totalVolume(
+                provider.data.expand((csvData) => csvData.workouts),
+              );
               
               String weightValue;
               final weightUnitLabel = provider.weightUnitLabel;
@@ -395,11 +386,7 @@ class DashboardPage extends StatelessWidget {
           workout.dateStart.day,
         );
         final exercises = workout.exercises.map((e) => e.name).toSet();
-        final totalWeight = workout.exercises.fold<double>(0, (sum, e) => 
-          sum + e.sets.fold<double>(0, (sum2, s) {
-            final weight = s.weight ?? 0;
-            return sum2 + (weight > 0 ? weight : 0);
-          }));
+        final totalWeight = WorkoutMetrics.workoutVolume(workout);
         allWorkouts.add((
           date: workoutDate,
           duration: workout.durationInMinutes,

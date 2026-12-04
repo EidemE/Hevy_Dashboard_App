@@ -227,7 +227,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exercisesPerSession => 'Ex./session';
 
   @override
-  String get avgWeightPerSession => 'Avg. weight/session';
+  String get avgWeightPerSession => 'Avg. volume/session';
 
   @override
   String get all => 'All';

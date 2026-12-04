@@ -22,15 +22,14 @@ class CsvService {
   // Parser un fichier CSV depuis son contenu texte
   Future<List<CsvData>> parseCsv(String csvContent) async {
     try {
-      // Convertir le CSV en liste de listes avec des règles de parsing
-      final List<List<dynamic>> rows = const CsvToListConverter(
-        fieldDelimiter: ',', // Délimiteur de champs (virgule par défaut)
-        textDelimiter: '"', // Délimiteur de texte (guillemets)
-        textEndDelimiter: '"', // Fin du délimiteur de texte
-        eol: '\n', // Fin de ligne
-        shouldParseNumbers: true, // Convertir automatiquement les nombres
-        allowInvalid: false, // Rejeter les CSV invalides
-      ).convert(csvContent.replaceAll('\r\n', '\n'));
+      // Convertir le CSV en liste de listes.
+      // Les fins de ligne (\n, \r\n, \r) et le BOM UTF-8 sont gérés par le décodeur.
+      // Pas de typage dynamique : les valeurs restent des chaînes et sont
+      // converties explicitement lors du mapping (évite qu'un titre "123" devienne un int).
+      final List<List<dynamic>> rows = const CsvDecoder(
+        fieldDelimiter: ',',
+        quoteCharacter: '"',
+      ).convert(csvContent);
 
       if (rows.isEmpty) {
         throw CsvParseException(CsvParseErrorType.emptyCsv);
@@ -63,25 +62,9 @@ class CsvService {
     }
   }
 
-  // Valider le format du CSV basé sur les workouts
+  // Valider qu'au moins une séance exploitable a été trouvée
+  // (le parseur ne crée jamais de séance ou d'exercice vide).
   bool validateCsvFormat(List<CsvData> data) {
-    if (data.isEmpty) return false;
-
-    final CsvData csvData = data.first;
-
-    // Vérifier qu'il y a au moins un workout
-    if (csvData.workouts.isEmpty) return false;
-
-    // Vérifier que chaque workout a des exercices
-    for (final workout in csvData.workouts) {
-      if (workout.exercises.isEmpty) return false;
-
-      // Vérifier que chaque exercice a des sets
-      for (final exercise in workout.exercises) {
-        if (exercise.sets.isEmpty) return false;
-      }
-    }
-
-    return true;
+    return data.isNotEmpty && data.first.workouts.isNotEmpty;
   }
 }

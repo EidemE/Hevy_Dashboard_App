@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @avgWeightPerSession.
   ///
   /// In en, this message translates to:
-  /// **'Avg. weight/session'**
+  /// **'Avg. volume/session'**
   String get avgWeightPerSession;
 
   /// No description provided for @all.
