@@ -31,6 +31,9 @@ permissions:
 jobs:
   tag-and-release:
     runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.check-tag.outputs.created }}
+      tag: ${{ steps.check-tag.outputs.tag }}
 
     steps:
       - name: Check out code
@@ -45,12 +48,16 @@ jobs:
           echo "TAG_NAME=v$VERSION" >> $GITHUB_ENV
 
       - name: Check if tag exists
+        id: check-tag
         run: |
           git fetch --tags
+          echo "tag=$TAG_NAME" >> $GITHUB_OUTPUT
           if git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
             echo "TAG_EXISTS=true" >> $GITHUB_ENV
+            echo "created=false" >> $GITHUB_OUTPUT
           else
             echo "TAG_EXISTS=false" >> $GITHUB_ENV
+            echo "created=true" >> $GITHUB_OUTPUT
           fi
 
       - name: Create and push tag
@@ -68,3 +75,12 @@ jobs:
           tag_name: ${{ env.TAG_NAME }}
           name: Hevy Dashboard ${{ env.APP_VERSION }}
           generate_release_notes: true
+
+  # L'APK Android est distribué uniquement via les releases GitHub
+  android-apk:
+    needs: tag-and-release
+    if: needs.tag-and-release.outputs.created == 'true'
+    uses: ./.github/workflows/android-apk.yml
+    with:
+      tag: ${{ needs.tag-and-release.outputs.tag }}
+    secrets: inherit
