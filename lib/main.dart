@@ -52,6 +52,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     });
 
     _measurementProvider = MeasurementProvider();
+    // Les pesées alimentent la charge des exercices au poids du corps
+    _measurementProvider.addListener(_handleMeasurementUpdates);
     _measurementProvider.loadSavedData();
 
     NotificationService.instance.init();
@@ -135,6 +137,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     } catch (_) {
       return false;
     }
+  }
+
+  void _handleMeasurementUpdates() {
+    if (_measurementProvider.isLoading) return;
+    _importProvider.setBodyMeasurements(_measurementProvider.data);
   }
 
   void _handleImportUpdates() {
@@ -237,6 +244,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _webReminderTimer?.cancel();
     _importProvider.removeListener(_handleImportUpdates);
     _importProvider.dispose();
+    _measurementProvider.removeListener(_handleMeasurementUpdates);
     _measurementProvider.dispose();
     super.dispose();
   }

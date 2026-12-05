@@ -225,5 +225,6 @@
   "metricLeftThigh": "Cuisse gauche",
   "metricRightThigh": "Cuisse droite",
   "metricLeftCalf": "Mollet gauche",
-  "metricRightCalf": "Mollet droit"
+  "metricRightCalf": "Mollet droit",
+  "bodyweightIncludedHint": "Inclut votre poids du corps (mesures importées)"
 }

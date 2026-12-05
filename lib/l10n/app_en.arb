@@ -225,5 +225,6 @@
   "metricLeftThigh": "Left thigh",
   "metricRightThigh": "Right thigh",
   "metricLeftCalf": "Left calf",
-  "metricRightCalf": "Right calf"
+  "metricRightCalf": "Right calf",
+  "bodyweightIncludedHint": "Includes your body weight (imported measurements)"
 }

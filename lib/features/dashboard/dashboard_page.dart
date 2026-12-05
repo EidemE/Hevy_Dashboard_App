@@ -148,6 +148,7 @@ class DashboardPage extends StatelessWidget {
               // Global stats
               final double totalWeight = WorkoutMetrics.totalVolume(
                 provider.data.expand((csvData) => csvData.workouts),
+                provider.loadModel,
               );
               
               String weightValue;
@@ -386,7 +387,7 @@ class DashboardPage extends StatelessWidget {
           workout.dateStart.day,
         );
         final exercises = workout.exercises.map((e) => e.name).toSet();
-        final totalWeight = WorkoutMetrics.workoutVolume(workout);
+        final totalWeight = WorkoutMetrics.workoutVolume(workout, provider.loadModel);
         allWorkouts.add((
           date: workoutDate,
           duration: workout.durationInMinutes,

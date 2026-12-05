@@ -943,6 +943,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Right calf'**
   String get metricRightCalf;
+
+  /// No description provided for @bodyweightIncludedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes your body weight (imported measurements)'**
+  String get bodyweightIncludedHint;
 }
 
 class _AppLocalizationsDelegate

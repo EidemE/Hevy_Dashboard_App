@@ -43,6 +43,16 @@ class ExerciseStatsHeader extends StatelessWidget {
                 ),
               ),
             ),
+            if (stats.bodyweightIncluded)
+              Tooltip(
+                message: AppLocalizations.of(context)!.bodyweightIncludedHint,
+                child: Icon(
+                  Icons.accessibility_new,
+                  size: 18,
+                  color: Colors.grey[600],
+                  semanticLabel: AppLocalizations.of(context)!.bodyweightIncludedHint,
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -126,13 +136,14 @@ class ExerciseStatsHeader extends StatelessWidget {
     final provider = Provider.of<ImportProvider>(context, listen: false);
     final unitLabel = provider.weightUnitLabel;
     final label = '${weight.toStringAsFixed(1)} $unitLabel';
-    if (ExerciseUtils.isWeighted(exerciseName)) return '+$label';
+    // Lest affiché en relatif (+17.5 kg), sauf si la charge inclut le poids du corps
+    if (ExerciseUtils.isWeighted(exerciseName) && !stats.bodyweightIncluded) return '+$label';
     return label;
   }
 
   String _formatTotalWeight(BuildContext context, double totalWeight, String exerciseName) {
     // Volume (poids × reps). L'assistance n'est pas une charge soulevée.
-    if (ExerciseUtils.isAssisted(exerciseName) || totalWeight == 0) {
+    if ((ExerciseUtils.isAssisted(exerciseName) && !stats.bodyweightIncluded) || totalWeight == 0) {
       return '-';
     }
 

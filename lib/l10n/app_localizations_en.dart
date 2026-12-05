@@ -485,4 +485,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metricRightCalf => 'Right calf';
+
+  @override
+  String get bodyweightIncludedHint =>
+      'Includes your body weight (imported measurements)';
 }

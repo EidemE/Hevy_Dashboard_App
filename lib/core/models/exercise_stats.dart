@@ -8,6 +8,8 @@ class ExerciseStats {
   final DateTime firstPerformed;
   final DateTime lastPerformed;
   final double totalWeight;
+  /// Max, dernier et volume incluent le poids du corps (pesées importées).
+  final bool bodyweightIncluded;
 
   ExerciseStats({
     required this.name,
@@ -19,6 +21,7 @@ class ExerciseStats {
     required this.firstPerformed,
     required this.lastPerformed,
     required this.totalWeight,
+    this.bodyweightIncluded = false,
   });
 
   // Convertir en JSON
@@ -33,6 +36,7 @@ class ExerciseStats {
       'firstPerformed': firstPerformed.toIso8601String(),
       'lastPerformed': lastPerformed.toIso8601String(),
       'totalWeight': totalWeight,
+      'bodyweightIncluded': bodyweightIncluded,
     };
   }
 
@@ -52,6 +56,7 @@ class ExerciseStats {
       totalWeight: json.containsKey('totalWeight') 
           ? (json['totalWeight'] as num).toDouble() 
           : 0.0,
+      bodyweightIncluded: json['bodyweightIncluded'] as bool? ?? false,
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../../core/models/exercise_stats.dart';
 import '../../../core/models/csv_data.dart';
 import '../../../widgets/exercise_stats_header.dart';
 import '../../../core/utils/exercise_utils.dart';
+import '../../../core/utils/load_model.dart';
 import '../../../core/utils/workout_metrics.dart';
 import '../../import/providers/import_provider.dart';
 import '../../../widgets/charts/chart_utils.dart' as charts;
@@ -18,12 +19,15 @@ enum _ChartKind { weight, reps, dual }
 class ExerciseChartCard extends StatefulWidget {
   final ExerciseStats stats;
   final List<CsvData> csvData;
+  /// Charge effective (poids du corps) des exercices au poids du corps, si des pesées existent
+  final LoadModel? loadModel;
   final VoidCallback? onTap;
 
   const ExerciseChartCard({
     super.key,
     required this.stats,
     required this.csvData,
+    this.loadModel,
     this.onTap,
   });
 
@@ -52,6 +56,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
   void didUpdateWidget(covariant ExerciseChartCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.csvData, widget.csvData) ||
+        !identical(oldWidget.loadModel, widget.loadModel) ||
         oldWidget.stats.name != widget.stats.name ||
         oldWidget.stats.maxWeight != widget.stats.maxWeight) {
       _computeHistory();
@@ -83,7 +88,10 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
   void _computeHistory() {
     final String name = widget.stats.name;
-    if (ExerciseUtils.isDualChart(name)) {
+    final LoadModel load = widget.loadModel ?? LoadModel.none;
+    // Avec des pesées, les exercices au poids du corps passent en charge effective
+    // (poids du corps + lest - assistance) et répétitions.
+    if (ExerciseUtils.isDualChart(name) || load.isBodyweightExercise(name)) {
       _kind = _ChartKind.dual;
     } else if (widget.stats.maxWeight == 0) {
       _kind = _ChartKind.reps; // poids du corps
@@ -100,13 +108,14 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
           final workingSets = exercise.sets.where(WorkoutMetrics.isWorkingSet).toList();
           if (workingSets.isEmpty) continue;
 
-          final double? maxWeight = WorkoutMetrics.maxWorkingWeight(exercise);
+          final double? maxWeight = WorkoutMetrics.maxWorkingWeight(exercise, workout.dateStart, load);
           int maxReps = 0;
           if (_kind == _ChartKind.dual) {
             // Répétitions réalisées à la charge (ou assistance) la plus favorable
             final double reference = maxWeight ?? 0;
             for (final set in workingSets) {
-              if ((set.weight ?? 0) == reference && set.repetitions > maxReps) {
+              final double setWeight = load.effectiveWeight(name, set, workout.dateStart) ?? 0;
+              if (setWeight == reference && set.repetitions > maxReps) {
                 maxReps = set.repetitions;
               }
             }

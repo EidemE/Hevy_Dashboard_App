@@ -487,4 +487,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get metricRightCalf => 'Mollet droit';
+
+  @override
+  String get bodyweightIncludedHint =>
+      'Inclut votre poids du corps (mesures importées)';
 }

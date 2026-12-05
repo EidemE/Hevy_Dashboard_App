@@ -601,7 +601,7 @@ class _MonthlyStatsPageState extends State<MonthlyStatsPage> {
           0,
           (sum, w) => sum + w.exercises.length,
         );
-        final totalWeight = WorkoutMetrics.totalVolume(monthWorkouts);
+        final totalWeight = WorkoutMetrics.totalVolume(monthWorkouts, provider.loadModel);
 
         stats.add(
           MonthStat(
