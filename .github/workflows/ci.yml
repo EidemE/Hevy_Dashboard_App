@@ -28,8 +28,11 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # Erreurs et avertissements bloquants ; les infos (ex. dépréciations du
+      # framework comme material.dart -> material_ui en Flutter 3.50) sont affichées
+      # sans faire échouer la release.
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests
         run: flutter test
