@@ -41,9 +41,14 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.50.1"
 
       - name: Install Flutter dependencies
         run: flutter pub get
+
+      # Publication sur tag poussé à la main ou lancement manuel : tester aussi
+      - name: Run tests
+        run: flutter test
 
       - name: Extract app version
         run: |

@@ -29,7 +29,12 @@ permissions:
   contents: write
 
 jobs:
+  # Analyse et tests d'abord : rien n'est tagué ni publié s'ils échouent
+  checks:
+    uses: ./.github/workflows/ci.yml
+
   tag-and-release:
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       created: ${{ steps.check-tag.outputs.created }}
