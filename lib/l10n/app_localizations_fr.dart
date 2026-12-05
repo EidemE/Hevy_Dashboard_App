@@ -152,7 +152,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get importErrorSavedDataCorrupted =>
-      'Les données sauvegardées étaient corrompues et ont été effacées. Veuillez réimporter votre fichier CSV.';
+      'Les données sauvegardées sont illisibles. Réimportez votre fichier CSV pour les remplacer.';
 
   @override
   String get importErrorNotHevy =>
@@ -363,8 +363,8 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# séances',
-      one: '# séance',
+      other: '$count séances',
+      one: '$count séance',
     );
     return '$_temp0';
   }
@@ -374,9 +374,117 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '# exercices',
-      one: '# exercice',
+      other: '$count exercices',
+      one: '$count exercice',
     );
     return '$_temp0';
   }
+
+  @override
+  String get measurements => 'Mesures';
+
+  @override
+  String get importMeasurementsCsv => 'Importer les mesures';
+
+  @override
+  String get reimportMeasurementsCsv => 'Réimporter les mesures';
+
+  @override
+  String measurementsImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mesures importées',
+      one: '$count mesure importée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noMeasurementsImported => 'Aucune mesure importée';
+
+  @override
+  String get importMeasurementsHint =>
+      'Importez votre CSV de mesures Hevy pour suivre l\'évolution de votre corps';
+
+  @override
+  String get measurementImportErrorNotMeasurement =>
+      'Ce fichier n\'est pas un export de mesures Hevy. Exportez les mesures (et non les entraînements) depuis Hevy.';
+
+  @override
+  String get howToImportMeasurements => 'Comment importer vos mesures';
+
+  @override
+  String get measurementsImportInstructions =>
+      'Pour suivre vos mesures, exportez-les depuis l\'application Hevy :';
+
+  @override
+  String get measurementStep5 => 'Choisissez \"Exporter les mesures\"';
+
+  @override
+  String get importMeasurementsWay =>
+      '• Cliquez sur \"Importer les mesures\" ci-dessus et sélectionnez le fichier';
+
+  @override
+  String get confirmClearMeasurements =>
+      'Êtes-vous sûr de vouloir effacer toutes les mesures importées ?';
+
+  @override
+  String get latestValues => 'Dernières valeurs';
+
+  @override
+  String get progressionCharts => 'Graphiques de progression';
+
+  @override
+  String measuredOn(String date) {
+    return 'Mesuré le $date';
+  }
+
+  @override
+  String get metricWeight => 'Poids';
+
+  @override
+  String get metricBodyFat => 'Masse grasse';
+
+  @override
+  String get metricNeck => 'Cou';
+
+  @override
+  String get metricShoulders => 'Épaules';
+
+  @override
+  String get metricChest => 'Poitrine';
+
+  @override
+  String get metricLeftBicep => 'Biceps gauche';
+
+  @override
+  String get metricRightBicep => 'Biceps droit';
+
+  @override
+  String get metricLeftForearm => 'Avant-bras gauche';
+
+  @override
+  String get metricRightForearm => 'Avant-bras droit';
+
+  @override
+  String get metricAbdomen => 'Abdomen';
+
+  @override
+  String get metricWaist => 'Taille';
+
+  @override
+  String get metricHips => 'Hanches';
+
+  @override
+  String get metricLeftThigh => 'Cuisse gauche';
+
+  @override
+  String get metricRightThigh => 'Cuisse droite';
+
+  @override
+  String get metricLeftCalf => 'Mollet gauche';
+
+  @override
+  String get metricRightCalf => 'Mollet droit';
 }

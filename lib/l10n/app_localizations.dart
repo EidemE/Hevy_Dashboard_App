@@ -377,7 +377,7 @@ abstract class AppLocalizations {
   /// No description provided for @importErrorSavedDataCorrupted.
   ///
   /// In en, this message translates to:
-  /// **'Saved data was corrupted and has been cleared. Please reimport your CSV file.'**
+  /// **'Saved data could not be read. Reimport your CSV file to replace it.'**
   String get importErrorSavedDataCorrupted;
 
   /// No description provided for @importErrorNotHevy.
@@ -749,14 +749,200 @@ abstract class AppLocalizations {
   /// No description provided for @sessionCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{# session} other{# sessions}}'**
+  /// **'{count, plural, one{{count} session} other{{count} sessions}}'**
   String sessionCount(int count);
 
   /// No description provided for @exerciseCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{# exercise} other{# exercises}}'**
+  /// **'{count, plural, one{{count} exercise} other{{count} exercises}}'**
   String exerciseCount(int count);
+
+  /// No description provided for @measurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get measurements;
+
+  /// No description provided for @importMeasurementsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Import measurements'**
+  String get importMeasurementsCsv;
+
+  /// No description provided for @reimportMeasurementsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Reimport measurements'**
+  String get reimportMeasurementsCsv;
+
+  /// No description provided for @measurementsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} measurement imported} other{{count} measurements imported}}'**
+  String measurementsImported(int count);
+
+  /// No description provided for @noMeasurementsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'No measurements imported'**
+  String get noMeasurementsImported;
+
+  /// No description provided for @importMeasurementsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your Hevy measurements CSV to track your body over time'**
+  String get importMeasurementsHint;
+
+  /// No description provided for @measurementImportErrorNotMeasurement.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Hevy measurements export. Export measurements (not workouts) from Hevy.'**
+  String get measurementImportErrorNotMeasurement;
+
+  /// No description provided for @howToImportMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'How to import your measurements'**
+  String get howToImportMeasurements;
+
+  /// No description provided for @measurementsImportInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'To track your measurements, export them from the Hevy app:'**
+  String get measurementsImportInstructions;
+
+  /// No description provided for @measurementStep5.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose \"Export Measurements\"'**
+  String get measurementStep5;
+
+  /// No description provided for @importMeasurementsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'• Click \"Import measurements\" above and select the file'**
+  String get importMeasurementsWay;
+
+  /// No description provided for @confirmClearMeasurements.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to clear all imported measurements?'**
+  String get confirmClearMeasurements;
+
+  /// No description provided for @latestValues.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest values'**
+  String get latestValues;
+
+  /// No description provided for @progressionCharts.
+  ///
+  /// In en, this message translates to:
+  /// **'Progression charts'**
+  String get progressionCharts;
+
+  /// No description provided for @measuredOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured on {date}'**
+  String measuredOn(String date);
+
+  /// No description provided for @metricWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get metricWeight;
+
+  /// No description provided for @metricBodyFat.
+  ///
+  /// In en, this message translates to:
+  /// **'Body fat'**
+  String get metricBodyFat;
+
+  /// No description provided for @metricNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get metricNeck;
+
+  /// No description provided for @metricShoulders.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoulders'**
+  String get metricShoulders;
+
+  /// No description provided for @metricChest.
+  ///
+  /// In en, this message translates to:
+  /// **'Chest'**
+  String get metricChest;
+
+  /// No description provided for @metricLeftBicep.
+  ///
+  /// In en, this message translates to:
+  /// **'Left bicep'**
+  String get metricLeftBicep;
+
+  /// No description provided for @metricRightBicep.
+  ///
+  /// In en, this message translates to:
+  /// **'Right bicep'**
+  String get metricRightBicep;
+
+  /// No description provided for @metricLeftForearm.
+  ///
+  /// In en, this message translates to:
+  /// **'Left forearm'**
+  String get metricLeftForearm;
+
+  /// No description provided for @metricRightForearm.
+  ///
+  /// In en, this message translates to:
+  /// **'Right forearm'**
+  String get metricRightForearm;
+
+  /// No description provided for @metricAbdomen.
+  ///
+  /// In en, this message translates to:
+  /// **'Abdomen'**
+  String get metricAbdomen;
+
+  /// No description provided for @metricWaist.
+  ///
+  /// In en, this message translates to:
+  /// **'Waist'**
+  String get metricWaist;
+
+  /// No description provided for @metricHips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hips'**
+  String get metricHips;
+
+  /// No description provided for @metricLeftThigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Left thigh'**
+  String get metricLeftThigh;
+
+  /// No description provided for @metricRightThigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Right thigh'**
+  String get metricRightThigh;
+
+  /// No description provided for @metricLeftCalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Left calf'**
+  String get metricLeftCalf;
+
+  /// No description provided for @metricRightCalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Right calf'**
+  String get metricRightCalf;
 }
 
 class _AppLocalizationsDelegate

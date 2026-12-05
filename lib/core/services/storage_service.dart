@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/csv_data.dart';
 import '../models/exercise_stats.dart';
+import '../models/measurement.dart';
 import '../models/weight_unit.dart';
 
 class StorageService {
   static const String _csvDataKey = 'csv_data';
   static const String _exerciseStatsKey = 'exercise_stats';
   static const String _weightUnitKey = 'weight_unit';
+  static const String _measurementDataKey = 'measurement_data';
 
   // Save CSV data
   Future<void> saveCsvData(List<CsvData> data) async {
@@ -49,6 +51,36 @@ class StorageService {
     await prefs.remove(_csvDataKey);
     await prefs.remove(_exerciseStatsKey);
     await prefs.remove(_weightUnitKey);
+  }
+
+  // Save body measurements
+  Future<void> saveMeasurementData(MeasurementData data) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_measurementDataKey, jsonEncode(data.toJson()));
+    } catch (e) {
+      throw Exception('Error during measurements save: $e');
+    }
+  }
+
+  // Load body measurements (null when nothing was imported)
+  Future<MeasurementData?> loadMeasurementData() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+
+      final String? jsonString = prefs.getString(_measurementDataKey);
+      if (jsonString == null || jsonString.isEmpty) return null;
+
+      return MeasurementData.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+    } catch (e) {
+      throw Exception('Error during measurements loading: $e');
+    }
+  }
+
+  Future<void> clearMeasurementData() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_measurementDataKey);
   }
 
   // Check whether data exists

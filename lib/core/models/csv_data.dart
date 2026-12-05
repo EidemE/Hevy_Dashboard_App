@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart';
+import '../utils/hevy_date_parser.dart';
 import 'workout.dart';
 import 'exercise.dart';
 import 'set.dart';
@@ -112,44 +112,6 @@ class CsvData {
     return negate && weight > 0 ? -weight : weight;
   }
 
-  // Date parsing (exports may vary by device language/locale)
-  static DateTime _parseLocalizedDate(String dateStr) {
-    final String raw = dateStr.trim();
-    if (raw.isEmpty) {
-      throw FormatException('Date vide');
-    }
-
-    final List<String> candidates = <String>{
-      raw,
-      raw.replaceAll('.', ''),
-      raw.replaceAll(' at ', ', ').replaceAll(' à ', ', '),
-    }.toList();
-
-    for (final String candidate in candidates) {
-      try {
-        return DateTime.parse(candidate);
-      } catch (_) {}
-    }
-
-    final List<String> locales = DateFormat.allLocalesWithSymbols();
-
-    const List<String> patterns = <String>[
-      'd MMM yyyy, HH:mm',
-    ];
-
-    for (final String candidate in candidates) {
-      for (final String locale in locales) {
-        for (final String pattern in patterns) {
-          try {
-            return DateFormat(pattern, locale).parseStrict(candidate);
-          } catch (_) {}
-        }
-      }
-    }
-
-    throw FormatException('Format de date non supporté: $dateStr');
-  }
-
   // CSV parsing
   factory CsvData.fromCsv(List<String> headers, List<List<dynamic>> dataRows) {
     final WeightUnit weightUnit = WeightUnitParsing.fromCsvWeightHeader(
@@ -174,8 +136,8 @@ class CsvData {
           currentWorkout = Workout(
             name: row[0].toString(),
             description: row[3].toString(),
-            dateStart: _parseLocalizedDate(row[1].toString()),
-            dateEnd: _parseLocalizedDate(row[2].toString()),
+            dateStart: HevyDateParser.parse(row[1].toString()),
+            dateEnd: HevyDateParser.parse(row[2].toString()),
             exercises: [],
           );
         }

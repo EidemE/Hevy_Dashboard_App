@@ -76,7 +76,7 @@
     }
   },
   "importError": "Erreur d'importation",
-  "importErrorSavedDataCorrupted": "Les données sauvegardées étaient corrompues et ont été effacées. Veuillez réimporter votre fichier CSV.",
+  "importErrorSavedDataCorrupted": "Les données sauvegardées sont illisibles. Réimportez votre fichier CSV pour les remplacer.",
   "importErrorNotHevy": "Ce fichier ne provient pas de l'application Hevy. Veuillez exporter vos données depuis Hevy et réessayer.",
   "importErrorEmptyCsv": "Le fichier CSV est vide. Veuillez vérifier votre export depuis Hevy.",
   "importErrorNoData": "Le fichier CSV ne contient aucune donnée.",
@@ -165,7 +165,7 @@
       }
     }
   },
-  "sessionCount": "{count, plural, one{# séance} other{# séances}}",
+  "sessionCount": "{count, plural, one{{count} séance} other{{count} séances}}",
   "@sessionCount": {
     "placeholders": {
       "count": {
@@ -173,12 +173,57 @@
       }
     }
   },
-  "exerciseCount": "{count, plural, one{# exercice} other{# exercices}}",
+  "exerciseCount": "{count, plural, one{{count} exercice} other{{count} exercices}}",
   "@exerciseCount": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
-  }
+  },
+  "measurements": "Mesures",
+  "importMeasurementsCsv": "Importer les mesures",
+  "reimportMeasurementsCsv": "Réimporter les mesures",
+  "measurementsImported": "{count, plural, one{{count} mesure importée} other{{count} mesures importées}}",
+  "@measurementsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMeasurementsImported": "Aucune mesure importée",
+  "importMeasurementsHint": "Importez votre CSV de mesures Hevy pour suivre l'évolution de votre corps",
+  "measurementImportErrorNotMeasurement": "Ce fichier n'est pas un export de mesures Hevy. Exportez les mesures (et non les entraînements) depuis Hevy.",
+  "howToImportMeasurements": "Comment importer vos mesures",
+  "measurementsImportInstructions": "Pour suivre vos mesures, exportez-les depuis l'application Hevy :",
+  "measurementStep5": "Choisissez \"Exporter les mesures\"",
+  "importMeasurementsWay": "• Cliquez sur \"Importer les mesures\" ci-dessus et sélectionnez le fichier",
+  "confirmClearMeasurements": "Êtes-vous sûr de vouloir effacer toutes les mesures importées ?",
+  "latestValues": "Dernières valeurs",
+  "progressionCharts": "Graphiques de progression",
+  "measuredOn": "Mesuré le {date}",
+  "@measuredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "metricWeight": "Poids",
+  "metricBodyFat": "Masse grasse",
+  "metricNeck": "Cou",
+  "metricShoulders": "Épaules",
+  "metricChest": "Poitrine",
+  "metricLeftBicep": "Biceps gauche",
+  "metricRightBicep": "Biceps droit",
+  "metricLeftForearm": "Avant-bras gauche",
+  "metricRightForearm": "Avant-bras droit",
+  "metricAbdomen": "Abdomen",
+  "metricWaist": "Taille",
+  "metricHips": "Hanches",
+  "metricLeftThigh": "Cuisse gauche",
+  "metricRightThigh": "Cuisse droite",
+  "metricLeftCalf": "Mollet gauche",
+  "metricRightCalf": "Mollet droit"
 }
