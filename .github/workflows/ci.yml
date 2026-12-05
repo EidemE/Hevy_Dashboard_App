@@ -1,0 +1,38 @@
+name: CI
+
+# Analyse et tests : sur chaque pull request, et en tête de "Tag and release on main"
+# (aucun tag, release, APK ni image Docker n'est publié si ces vérifications échouent).
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Version figée : une mise à jour de Flutter ne doit pas casser une release
+          flutter-version: "3.50.1"
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      # Erreurs et avertissements bloquants ; les infos (ex. dépréciations du
+      # framework comme material.dart -> material_ui en Flutter 3.50) sont affichées
+      # sans faire échouer la release.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests
+        run: flutter test

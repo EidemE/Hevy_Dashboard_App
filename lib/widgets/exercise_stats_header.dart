@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../core/models/exercise_stats.dart';
+import '../core/utils/day_utils.dart';
 import '../core/utils/exercise_utils.dart';
 import '../features/import/providers/import_provider.dart';
 
@@ -43,6 +44,16 @@ class ExerciseStatsHeader extends StatelessWidget {
                 ),
               ),
             ),
+            if (stats.bodyweightIncluded)
+              Tooltip(
+                message: AppLocalizations.of(context)!.bodyweightIncludedHint,
+                child: Icon(
+                  Icons.accessibility_new,
+                  size: 18,
+                  color: Colors.grey[600],
+                  semanticLabel: AppLocalizations.of(context)!.bodyweightIncludedHint,
+                ),
+              ),
           ],
         ),
         const SizedBox(height: 12),
@@ -126,19 +137,20 @@ class ExerciseStatsHeader extends StatelessWidget {
     final provider = Provider.of<ImportProvider>(context, listen: false);
     final unitLabel = provider.weightUnitLabel;
     final label = '${weight.toStringAsFixed(1)} $unitLabel';
-    if (ExerciseUtils.isWeighted(exerciseName)) return '+$label';
+    // Lest affiché en relatif (+17.5 kg), sauf si la charge inclut le poids du corps
+    if (ExerciseUtils.isWeighted(exerciseName) && !stats.bodyweightIncluded) return '+$label';
     return label;
   }
 
   String _formatTotalWeight(BuildContext context, double totalWeight, String exerciseName) {
     // Volume (poids × reps). L'assistance n'est pas une charge soulevée.
-    if (ExerciseUtils.isAssisted(exerciseName) || totalWeight == 0) {
+    if ((ExerciseUtils.isAssisted(exerciseName) && !stats.bodyweightIncluded) || totalWeight == 0) {
       return '-';
     }
 
     final provider = Provider.of<ImportProvider>(context, listen: false);
     final tonsDivisor = provider.tonsDivisor;
-    final tonsUnitLabel = provider.tonsUnitLabel;
+    final tonsUnitLabel = provider.tonsUnitLabel(AppLocalizations.of(context)!);
     if (totalWeight >= tonsDivisor) {
       return '${(totalWeight / tonsDivisor).toStringAsFixed(1)} $tonsUnitLabel';
     }
@@ -149,7 +161,7 @@ class ExerciseStatsHeader extends StatelessWidget {
   String _formatDate(BuildContext context, DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = DayUtils.addDays(today, -1); // sûr au changement d'heure
     final dateOnly = DateTime(date.year, date.month, date.day);
 
     if (dateOnly == today) {

@@ -2,11 +2,15 @@ import '../models/csv_data.dart';
 import '../models/exercise_stats.dart';
 import '../models/workout.dart';
 import '../models/exercise.dart';
+import '../utils/load_model.dart';
 import '../utils/workout_metrics.dart';
 
 class StatsService {
   // Stats aggregation
-  List<ExerciseStats> calculateExerciseStats(List<CsvData> csvDataList) {
+  /// [load] : avec des pesées importées, les exercices au poids du corps sont
+  /// calculés en charge effective (poids du corps + lest - assistance).
+  List<ExerciseStats> calculateExerciseStats(List<CsvData> csvDataList, {LoadModel? load}) {
+    final LoadModel model = load ?? LoadModel.none;
     if (csvDataList.isEmpty) return [];
 
     final Map<String, _ExerciseAggregator> exerciseMap = {};
@@ -16,10 +20,13 @@ class StatsService {
         for (final Exercise exercise in workout.exercises) {
           final aggregator = exerciseMap.putIfAbsent(
             exercise.name,
-            () => _ExerciseAggregator(name: exercise.name),
+            () => _ExerciseAggregator(
+              name: exercise.name,
+              bodyweightIncluded: model.isBodyweightExercise(exercise.name),
+            ),
           );
 
-          aggregator.addExercise(exercise, workout.dateStart);
+          aggregator.addExercise(exercise, workout.dateStart, model);
         }
       }
     }
@@ -45,14 +52,16 @@ class _ExerciseAggregator {
   DateTime? lastDate;
   DateTime? lastWeightDate;
 
-  _ExerciseAggregator({required this.name});
+  final bool bodyweightIncluded;
 
-  void addExercise(Exercise exercise, DateTime workoutDate) {
+  _ExerciseAggregator({required this.name, required this.bodyweightIncluded});
+
+  void addExercise(Exercise exercise, DateTime workoutDate, LoadModel load) {
     totalSets += exercise.sets.length;
-    totalWeight += WorkoutMetrics.exerciseVolume(exercise);
+    totalWeight += WorkoutMetrics.exerciseVolume(exercise, workoutDate, load);
 
     // Séries de travail uniquement (échec et dégressives comprises)
-    final double? sessionMax = WorkoutMetrics.maxWorkingWeight(exercise);
+    final double? sessionMax = WorkoutMetrics.maxWorkingWeight(exercise, workoutDate, load);
     if (sessionMax != null) {
       if (maxWeight == null || sessionMax > maxWeight!) {
         maxWeight = sessionMax;
@@ -88,6 +97,7 @@ class _ExerciseAggregator {
       firstPerformed: firstDate ?? DateTime.now(),
       lastPerformed: lastDate ?? DateTime.now(),
       totalWeight: totalWeight,
+      bodyweightIncluded: bodyweightIncluded,
     );
   }
 }

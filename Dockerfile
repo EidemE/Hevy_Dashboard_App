@@ -1,5 +1,6 @@
 # Stage 1: Build Flutter web app
-FROM ghcr.io/cirruslabs/flutter:stable AS build
+# Version de Flutter figée (= "stable" de cirruslabs, qui ne publie pas au-delà de 3.44.0)
+FROM ghcr.io/cirruslabs/flutter:3.44.0 AS build
 
 WORKDIR /app
 
@@ -21,5 +22,5 @@ FROM nginx:alpine
 # Copy built web app to nginx
 COPY --from=build /app/build/web /usr/share/nginx/html
 
-# Needed with this image
-EXPOSE 8080
+# nginx:alpine écoute sur le port 80
+EXPOSE 80

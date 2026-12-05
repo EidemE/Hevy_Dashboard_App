@@ -3,6 +3,7 @@ import '../../features/dashboard/dashboard_page.dart';
 import '../../features/dashboard/monthly_stats_page.dart';
 import '../../features/import/import_page.dart';
 import '../../features/exercises/exercises_page.dart';
+import '../../features/measurements/measurements_page.dart';
 import '../../l10n/app_localizations.dart';
 
 class AppRouter {
@@ -10,6 +11,7 @@ class AppRouter {
   static const String import = '/import';
   static const String exercises = '/exercises';
   static const String monthlyStats = '/monthly-stats';
+  static const String measurements = '/measurements';
 
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -32,6 +34,11 @@ class AppRouter {
         return MaterialPageRoute(
           settings: settings,
           builder: (_) => const MonthlyStatsPage(),
+        );
+      case measurements:
+        return MaterialPageRoute(
+          settings: settings,
+          builder: (_) => const MeasurementsPage(),
         );
       default:
         return MaterialPageRoute(

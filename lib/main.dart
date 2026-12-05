@@ -4,11 +4,14 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routing/app_router.dart';
 import 'features/import/providers/import_provider.dart';
+import 'features/measurements/providers/measurement_provider.dart';
 import 'l10n/app_localizations.dart';
 
 void main() async {
@@ -29,6 +32,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   StreamSubscription? _intentSubscription;
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   late final ImportProvider _importProvider;
+  late final MeasurementProvider _measurementProvider;
   DateTime? _lastScheduledImportDate;
   bool _webReminderShown = false;
   Timer? _webReminderTimer;
@@ -46,6 +50,11 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _importProvider.loadSavedData().then((_) {
       _handleImportUpdates();
     });
+
+    _measurementProvider = MeasurementProvider();
+    // Les pesées alimentent la charge des exercices au poids du corps
+    _measurementProvider.addListener(_handleMeasurementUpdates);
+    _measurementProvider.loadSavedData();
 
     NotificationService.instance.init();
     
@@ -100,11 +109,42 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       orElse: () => files.first,
     );
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _importProvider.importCsvFromPath(csvFile.path).then((_) {
+    // Partage consommé : ne pas le rejouer (hot restart, rattachement de l'activité)
+    ReceiveSharingIntent.instance.reset();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Export de mesures (colonne "date") ou d'entraînements ("title", "start_time"...)
+      if (await _isMeasurementCsv(csvFile.path)) {
+        await _measurementProvider.importCsvFromPath(csvFile.path);
+        navigatorKey.currentState?.pushReplacementNamed(AppRouter.measurements);
+      } else {
+        await _importProvider.importCsvFromPath(csvFile.path);
         navigatorKey.currentState?.pushReplacementNamed(AppRouter.import);
-      });
+      }
     });
+  }
+
+  Future<bool> _isMeasurementCsv(String path) async {
+    try {
+      final String header = await File(path)
+          .openRead(0, 512)
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .first;
+      return header
+          .replaceAll('﻿', '') // BOM éventuel
+          .replaceAll('"', '')
+          .trim()
+          .toLowerCase()
+          .startsWith('date,');
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _handleMeasurementUpdates() {
+    if (_measurementProvider.isLoading) return;
+    _importProvider.setBodyMeasurements(_measurementProvider.data);
   }
 
   void _handleImportUpdates() {
@@ -165,6 +205,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         lastImportDate: lastImport,
         title: l10n.importReminderTitle,
         body: l10n.importReminderBody,
+        channelName: l10n.importReminderChannelName,
+        channelDescription: l10n.importReminderChannelDescription,
       );
     });
   }
@@ -207,13 +249,18 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     _webReminderTimer?.cancel();
     _importProvider.removeListener(_handleImportUpdates);
     _importProvider.dispose();
+    _measurementProvider.removeListener(_handleMeasurementUpdates);
+    _measurementProvider.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider.value(
-      value: _importProvider,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<ImportProvider>.value(value: _importProvider),
+        ChangeNotifierProvider<MeasurementProvider>.value(value: _measurementProvider),
+      ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
         title: 'Hevy Dashboard',

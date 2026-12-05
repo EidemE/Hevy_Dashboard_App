@@ -76,7 +76,7 @@
     }
   },
   "importError": "Import error",
-  "importErrorSavedDataCorrupted": "Saved data was corrupted and has been cleared. Please reimport your CSV file.",
+  "importErrorSavedDataCorrupted": "Saved data could not be read. Reimport your CSV file to replace it.",
   "importErrorNotHevy": "This file is not from Hevy. Export your data from Hevy and try again.",
   "importErrorEmptyCsv": "The CSV file is empty. Check your export from Hevy.",
   "importErrorNoData": "The CSV file contains no data.",
@@ -165,7 +165,7 @@
       }
     }
   },
-  "sessionCount": "{count, plural, one{# session} other{# sessions}}",
+  "sessionCount": "{count, plural, one{{count} session} other{{count} sessions}}",
   "@sessionCount": {
     "placeholders": {
       "count": {
@@ -173,12 +173,62 @@
       }
     }
   },
-  "exerciseCount": "{count, plural, one{# exercise} other{# exercises}}",
+  "exerciseCount": "{count, plural, one{{count} exercise} other{{count} exercises}}",
   "@exerciseCount": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
-  }
+  },
+  "measurements": "Measurements",
+  "importMeasurementsCsv": "Import measurements",
+  "reimportMeasurementsCsv": "Reimport measurements",
+  "measurementsImported": "{count, plural, one{{count} measurement imported} other{{count} measurements imported}}",
+  "@measurementsImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMeasurementsImported": "No measurements imported",
+  "importMeasurementsHint": "Import your Hevy measurements CSV to track your body over time",
+  "measurementImportErrorNotMeasurement": "This file is not a Hevy measurements export. Export measurements (not workouts) from Hevy.",
+  "howToImportMeasurements": "How to import your measurements",
+  "measurementsImportInstructions": "To track your measurements, export them from the Hevy app:",
+  "measurementStep5": "Choose \"Export Measurements\"",
+  "importMeasurementsWay": "• Click \"Import measurements\" above and select the file",
+  "confirmClearMeasurements": "Are you sure you want to clear all imported measurements?",
+  "latestValues": "Latest values",
+  "progressionCharts": "Progression charts",
+  "measuredOn": "Measured on {date}",
+  "@measuredOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "metricWeight": "Weight",
+  "metricBodyFat": "Body fat",
+  "metricNeck": "Neck",
+  "metricShoulders": "Shoulders",
+  "metricChest": "Chest",
+  "metricLeftBicep": "Left bicep",
+  "metricRightBicep": "Right bicep",
+  "metricLeftForearm": "Left forearm",
+  "metricRightForearm": "Right forearm",
+  "metricAbdomen": "Abdomen",
+  "metricWaist": "Waist",
+  "metricHips": "Hips",
+  "metricLeftThigh": "Left thigh",
+  "metricRightThigh": "Right thigh",
+  "metricLeftCalf": "Left calf",
+  "metricRightCalf": "Right calf",
+  "bodyweightIncludedHint": "Includes your body weight (imported measurements)",
+  "importReminderChannelName": "Import reminders",
+  "importReminderChannelDescription": "Reminders to import your Hevy workouts",
+  "notAvailable": "N/A",
+  "shortTons": "ton"
 }

@@ -73,7 +73,8 @@ class _ImportPageState extends State<ImportPage> {
         const SizedBox(width: 16),
         if (provider.hasData)
           ElevatedButton.icon(
-            onPressed: () => _showClearConfirmation(context, provider),
+            // Désactivé pendant un chargement ou un import
+            onPressed: provider.isLoading ? null : () => _showClearConfirmation(context, provider),
             icon: const Icon(Icons.delete_outline),
             label: Text(AppLocalizations.of(context)!.clear),
             style: ElevatedButton.styleFrom(

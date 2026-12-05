@@ -175,6 +175,7 @@ class _ExercisesPageState extends State<ExercisesPage> {
                           key: ValueKey(filteredAndSorted[index].name),
                           stats: filteredAndSorted[index],
                           csvData: provider.data,
+                          loadModel: provider.loadModel,
                         ),
                       );
                     },

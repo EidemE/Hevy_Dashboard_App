@@ -50,7 +50,7 @@ void main() {
         _set(15, 10, SetType.drop), // 150
         _set(null, 10), // 0
       ]);
-      expect(WorkoutMetrics.exerciseVolume(exercise), 550);
+      expect(WorkoutMetrics.exerciseVolume(exercise, DateTime(2025)), 550);
     });
 
     test("l'assistance ne compte pas comme du volume", () {
@@ -59,7 +59,7 @@ void main() {
         comment: '',
         sets: <Set>[_set(-20, 10)],
       );
-      expect(WorkoutMetrics.exerciseVolume(exercise), 0);
+      expect(WorkoutMetrics.exerciseVolume(exercise, DateTime(2025)), 0);
     });
   });
 

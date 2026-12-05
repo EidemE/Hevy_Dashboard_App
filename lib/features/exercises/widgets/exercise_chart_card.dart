@@ -9,20 +9,25 @@ import '../../../core/models/exercise_stats.dart';
 import '../../../core/models/csv_data.dart';
 import '../../../widgets/exercise_stats_header.dart';
 import '../../../core/utils/exercise_utils.dart';
+import '../../../core/utils/load_model.dart';
 import '../../../core/utils/workout_metrics.dart';
 import '../../import/providers/import_provider.dart';
+import '../../../widgets/charts/chart_utils.dart' as charts;
 
 enum _ChartKind { weight, reps, dual }
 
 class ExerciseChartCard extends StatefulWidget {
   final ExerciseStats stats;
   final List<CsvData> csvData;
+  /// Charge effective (poids du corps) des exercices au poids du corps, si des pesées existent
+  final LoadModel? loadModel;
   final VoidCallback? onTap;
 
   const ExerciseChartCard({
     super.key,
     required this.stats,
     required this.csvData,
+    this.loadModel,
     this.onTap,
   });
 
@@ -51,6 +56,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
   void didUpdateWidget(covariant ExerciseChartCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.csvData, widget.csvData) ||
+        !identical(oldWidget.loadModel, widget.loadModel) ||
         oldWidget.stats.name != widget.stats.name ||
         oldWidget.stats.maxWeight != widget.stats.maxWeight) {
       _computeHistory();
@@ -69,12 +75,11 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
   /// Sur mobile, l'année en cours si elle contient assez de points pour une courbe,
   /// sinon tout l'historique.
-  String _defaultYear() {
-    if (!_isMobile) return _allYears;
-    final currentYear = DateTime.now().year.toString();
-    final pointsThisYear = _points.where((p) => p.date.year.toString() == currentYear).length;
-    return pointsThisYear >= 2 ? currentYear : _allYears;
-  }
+  String _defaultYear() => charts.defaultYear(
+        isMobile: _isMobile,
+        dates: _points.map((p) => p.date),
+        allValue: _allYears,
+      );
 
   String _weightUnitLabel(BuildContext context) {
     final provider = Provider.of<ImportProvider>(context, listen: false);
@@ -83,7 +88,10 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
   void _computeHistory() {
     final String name = widget.stats.name;
-    if (ExerciseUtils.isDualChart(name)) {
+    final LoadModel load = widget.loadModel ?? LoadModel.none;
+    // Avec des pesées, les exercices au poids du corps passent en charge effective
+    // (poids du corps + lest - assistance) et répétitions.
+    if (ExerciseUtils.isDualChart(name) || load.isBodyweightExercise(name)) {
       _kind = _ChartKind.dual;
     } else if (widget.stats.maxWeight == 0) {
       _kind = _ChartKind.reps; // poids du corps
@@ -100,13 +108,14 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
           final workingSets = exercise.sets.where(WorkoutMetrics.isWorkingSet).toList();
           if (workingSets.isEmpty) continue;
 
-          final double? maxWeight = WorkoutMetrics.maxWorkingWeight(exercise);
+          final double? maxWeight = WorkoutMetrics.maxWorkingWeight(exercise, workout.dateStart, load);
           int maxReps = 0;
           if (_kind == _ChartKind.dual) {
             // Répétitions réalisées à la charge (ou assistance) la plus favorable
             final double reference = maxWeight ?? 0;
             for (final set in workingSets) {
-              if ((set.weight ?? 0) == reference && set.repetitions > maxReps) {
+              final double setWeight = load.effectiveWeight(name, set, workout.dateStart) ?? 0;
+              if (setWeight == reference && set.repetitions > maxReps) {
                 maxReps = set.repetitions;
               }
             }
@@ -137,8 +146,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
     points.sort((a, b) => a.date.compareTo(b.date));
     _points = points;
-    _availableYears = points.map((p) => p.date.year.toString()).toSet().toList()
-      ..sort((a, b) => b.compareTo(a));
+    _availableYears = charts.availableYears(points.map((p) => p.date));
   }
 
   List<_ExerciseDataPoint> _filterByYear(String year) {
@@ -271,7 +279,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
     final firstDate = history.first.date;
     final lastDate = history.last.date;
-    final xRange = _XRange(firstDate, lastDate);
+    final xRange = charts.XRange(firstDate, lastDate);
 
     switch (_kind) {
       case _ChartKind.dual:
@@ -285,31 +293,12 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
   // Helpers
 
-  /// Plage Y avec marge de 10 %. Une plage nulle (valeurs identiques, point unique)
-  /// est élargie pour éviter une division par zéro et un axe dégénéré.
-  static (double, double) _paddedRange(double min, double max) {
-    final double range = (max - min).abs();
-    if (range == 0) {
-      final double pad = math.max(1, min.abs() * 0.1);
-      return (min - pad, max + pad);
-    }
-    return (min - range * 0.1, max + range * 0.1);
-  }
-
-  /// fl_chart affiche toujours les bornes min/max de l'axe, même hors graduation :
-  /// leur libellé chevauche alors celui de la graduation voisine.
-  static bool _isOffGridEdge(double value, TitleMeta meta) {
-    if (value != meta.min && value != meta.max) return false;
-    final double steps = value / meta.appliedInterval;
-    return (steps - steps.round()).abs() > 1e-6;
-  }
-
   _ExerciseDataPoint? _findClosestPoint(List<_ExerciseDataPoint> history, DateTime firstDate, double daysSinceFirst) {
     _ExerciseDataPoint? closestPoint;
     double minDiff = double.infinity;
 
     for (final point in history) {
-      final pointDays = _daysBetween(firstDate, point.date);
+      final pointDays = charts.daysBetween(firstDate, point.date);
       final diff = (pointDays - daysSinceFirst).abs();
       if (diff < minDiff) {
         minDiff = diff;
@@ -330,35 +319,6 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
           strokeWidth: 1,
         );
       },
-    );
-  }
-
-  AxisTitles _buildBottomTitles(BuildContext context, _XRange xRange) {
-    final localeName = AppLocalizations.of(context)!.localeName;
-    // Format adapté à la durée affichée, ~4 libellés pour éviter les doublons
-    final DateFormat format = xRange.totalDays > 300
-        ? DateFormat('MM/yy', localeName)
-        : DateFormat('dd/MM', localeName);
-    return AxisTitles(
-      sideTitles: SideTitles(
-        showTitles: true,
-        reservedSize: 30,
-        interval: math.max(1, xRange.totalDays / 4),
-        getTitlesWidget: (value, meta) {
-          // Pas de libellé sur la marge ajoutée autour d'un point unique
-          if (value < 0 || value > xRange.totalDays) return const SizedBox.shrink();
-          final date = xRange.first.add(Duration(days: value.round()));
-          return SideTitleWidget(
-            meta: meta,
-            child: Text(
-              format.format(date),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 10,
-                  ),
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -403,7 +363,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
 
   LineTouchData _buildTouchData(
     List<_ExerciseDataPoint> history,
-    _XRange xRange,
+    charts.XRange xRange,
     String Function(_ExerciseDataPoint point) valueText,
   ) {
     return LineTouchData(
@@ -432,13 +392,13 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
     );
   }
 
-  Widget _buildRepsOnlyChart(BuildContext context, List<_ExerciseDataPoint> history, _XRange xRange) {
+  Widget _buildRepsOnlyChart(BuildContext context, List<_ExerciseDataPoint> history, charts.XRange xRange) {
     final maxReps = history.map((e) => e.maxReps).reduce(math.max);
     final yMax = math.max(1.0, maxReps * 1.1);
 
     final repsSpots = [
       for (final point in history)
-        FlSpot(_daysBetween(xRange.first, point.date), point.maxReps.toDouble()),
+        FlSpot(charts.daysBetween(xRange.first, point.date), point.maxReps.toDouble()),
     ];
 
     return LineChart(
@@ -453,13 +413,13 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
           show: true,
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: _buildBottomTitles(context, xRange),
+          bottomTitles: charts.dateBottomTitles(context, xRange, AppLocalizations.of(context)!.localeName),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 45,
               getTitlesWidget: (value, meta) {
-                if (_isOffGridEdge(value, meta)) return const SizedBox.shrink();
+                if (charts.isOffGridEdge(value, meta)) return const SizedBox.shrink();
                 return Text(
                   '${value.toStringAsFixed(0)} ${AppLocalizations.of(context)!.reps}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
@@ -478,9 +438,9 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
     );
   }
 
-  Widget _buildDualChart(BuildContext context, List<_ExerciseDataPoint> history, _XRange xRange) {
+  Widget _buildDualChart(BuildContext context, List<_ExerciseDataPoint> history, charts.XRange xRange) {
     final weights = history.map((e) => e.maxWeight ?? 0);
-    final (yMinWeight, yMaxWeight) = _paddedRange(weights.reduce(math.min), weights.reduce(math.max));
+    final (yMinWeight, yMaxWeight) = charts.paddedRange(weights.reduce(math.min), weights.reduce(math.max));
     final maxReps = history.map((e) => e.maxReps).reduce(math.max);
     final double yMaxReps = math.max(1.0, maxReps * 1.1);
     final double weightSpan = yMaxWeight - yMinWeight; // > 0 grâce à _paddedRange
@@ -488,7 +448,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
     final weightSpots = <FlSpot>[];
     final normalizedRepsSpots = <FlSpot>[];
     for (final point in history) {
-      final x = _daysBetween(xRange.first, point.date);
+      final x = charts.daysBetween(xRange.first, point.date);
       weightSpots.add(FlSpot(x, point.maxWeight ?? 0));
       // Les reps sont projetées sur l'échelle des poids (axe de droite)
       normalizedRepsSpots.add(FlSpot(x, (point.maxReps / yMaxReps) * weightSpan + yMinWeight));
@@ -537,7 +497,7 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
               showTitles: true,
               reservedSize: 50,
               getTitlesWidget: (value, meta) {
-                if (_isOffGridEdge(value, meta)) return const SizedBox.shrink();
+                if (charts.isOffGridEdge(value, meta)) return const SizedBox.shrink();
                 final realReps = ((value - yMinWeight) / weightSpan) * yMaxReps;
                 return Text(
                   '${realReps.toStringAsFixed(0)} ${AppLocalizations.of(context)!.reps}',
@@ -547,13 +507,13 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
             ),
           ),
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: _buildBottomTitles(context, xRange),
+          bottomTitles: charts.dateBottomTitles(context, xRange, AppLocalizations.of(context)!.localeName),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 45,
               getTitlesWidget: (value, meta) {
-                if (_isOffGridEdge(value, meta)) return const SizedBox.shrink();
+                if (charts.isOffGridEdge(value, meta)) return const SizedBox.shrink();
                 return Text(
                   '${value.toStringAsFixed(0)} ${_weightUnitLabel(context)}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10, color: Colors.blue),
@@ -575,13 +535,13 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
     );
   }
 
-  Widget _buildWeightOnlyChart(BuildContext context, List<_ExerciseDataPoint> history, _XRange xRange) {
+  Widget _buildWeightOnlyChart(BuildContext context, List<_ExerciseDataPoint> history, charts.XRange xRange) {
     final weights = history.map((e) => e.maxWeight!);
-    final (yMin, yMax) = _paddedRange(weights.reduce(math.min), weights.reduce(math.max));
+    final (yMin, yMax) = charts.paddedRange(weights.reduce(math.min), weights.reduce(math.max));
 
     final weightSpots = [
       for (final point in history)
-        FlSpot(_daysBetween(xRange.first, point.date), point.maxWeight!),
+        FlSpot(charts.daysBetween(xRange.first, point.date), point.maxWeight!),
     ];
 
     return LineChart(
@@ -596,13 +556,13 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
           show: true,
           rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
           topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: _buildBottomTitles(context, xRange),
+          bottomTitles: charts.dateBottomTitles(context, xRange, AppLocalizations.of(context)!.localeName),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 45,
               getTitlesWidget: (value, meta) {
-                if (_isOffGridEdge(value, meta)) return const SizedBox.shrink();
+                if (charts.isOffGridEdge(value, meta)) return const SizedBox.shrink();
                 return Text(
                   '${value.toStringAsFixed(0)} ${_weightUnitLabel(context)}',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
@@ -620,23 +580,6 @@ class _ExerciseChartCardState extends State<ExerciseChartCard> {
       ),
     );
   }
-}
-
-/// Jours (fractionnaires) entre deux dates : deux séances le même jour
-/// restent distinctes sur l'axe.
-double _daysBetween(DateTime from, DateTime to) =>
-    to.difference(from).inMinutes / Duration.minutesPerDay;
-
-/// Axe X en jours depuis la première séance affichée. Une plage nulle
-/// (un seul point) est élargie d'un jour de chaque côté.
-class _XRange {
-  final DateTime first;
-  final double totalDays;
-
-  _XRange(this.first, DateTime last) : totalDays = _daysBetween(first, last);
-
-  double get minX => totalDays == 0 ? -1 : 0;
-  double get maxX => totalDays == 0 ? 1 : totalDays;
 }
 
 class _ExerciseDataPoint {

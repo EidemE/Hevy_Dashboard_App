@@ -106,6 +106,16 @@ class Sidebar extends StatelessWidget {
                     Navigator.of(context).pushReplacementNamed(AppRouter.monthlyStats);
                   },
                 ),
+                _buildMenuItem(
+                  context,
+                  icon: Icons.monitor_weight_outlined,
+                  title: AppLocalizations.of(context)!.measurements,
+                  isSelected: currentRoute == AppRouter.measurements,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).pushReplacementNamed(AppRouter.measurements);
+                  },
+                ),
                 const Divider(),
                 _buildMenuItem(
                   context,
