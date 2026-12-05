@@ -84,3 +84,12 @@ jobs:
     with:
       tag: ${{ needs.tag-and-release.outputs.tag }}
     secrets: inherit
+
+  # Image Docker de la version web
+  docker:
+    needs: tag-and-release
+    if: needs.tag-and-release.outputs.created == 'true'
+    uses: ./.github/workflows/docker-publish.yml
+    with:
+      tag: ${{ needs.tag-and-release.outputs.tag }}
+    secrets: inherit
