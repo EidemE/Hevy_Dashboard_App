@@ -949,6 +949,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Includes your body weight (imported measurements)'**
   String get bodyweightIncludedHint;
+
+  /// No description provided for @importReminderChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Import reminders'**
+  String get importReminderChannelName;
+
+  /// No description provided for @importReminderChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders to import your Hevy workouts'**
+  String get importReminderChannelDescription;
+
+  /// No description provided for @notAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'N/A'**
+  String get notAvailable;
+
+  /// No description provided for @shortTons.
+  ///
+  /// In en, this message translates to:
+  /// **'ton'**
+  String get shortTons;
 }
 
 class _AppLocalizationsDelegate

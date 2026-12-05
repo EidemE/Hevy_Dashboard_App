@@ -489,4 +489,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bodyweightIncludedHint =>
       'Includes your body weight (imported measurements)';
+
+  @override
+  String get importReminderChannelName => 'Import reminders';
+
+  @override
+  String get importReminderChannelDescription =>
+      'Reminders to import your Hevy workouts';
+
+  @override
+  String get notAvailable => 'N/A';
+
+  @override
+  String get shortTons => 'ton';
 }

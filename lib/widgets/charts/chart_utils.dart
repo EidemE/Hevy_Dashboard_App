@@ -4,6 +4,8 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/utils/day_utils.dart';
+
 /// Utilitaires partagés par les graphiques temporels (exercices, mesures).
 
 /// Jours (fractionnaires) entre deux dates : deux points le même jour
@@ -46,7 +48,7 @@ bool isOffGridEdge(double value, TitleMeta meta) {
 AxisTitles dateBottomTitles(BuildContext context, XRange xRange, String localeName) {
   final DateFormat format = xRange.totalDays > 300
       ? DateFormat('MM/yy', localeName)
-      : DateFormat('dd/MM', localeName);
+      : DateFormat.Md(localeName); // 04/12 en français, 12/4 en anglais (US)
   return AxisTitles(
     sideTitles: SideTitles(
       showTitles: true,
@@ -55,7 +57,7 @@ AxisTitles dateBottomTitles(BuildContext context, XRange xRange, String localeNa
       getTitlesWidget: (value, meta) {
         // Pas de libellé sur la marge ajoutée autour d'un point unique
         if (value < 0 || value > xRange.totalDays) return const SizedBox.shrink();
-        final date = xRange.first.add(Duration(days: value.round()));
+        final date = DayUtils.addDays(xRange.first, value.round()); // jours calendaires
         return SideTitleWidget(
           meta: meta,
           child: Text(

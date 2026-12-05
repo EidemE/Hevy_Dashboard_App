@@ -106,6 +106,10 @@ class CsvData {
     );
   }
 
+  /// Nombre décimal d'un export ("12.5" ou "12,5" selon la langue du téléphone).
+  static double? _parseNumber(Object? raw) =>
+      double.tryParse(raw.toString().trim().replaceAll(',', '.'));
+
   static double? _readStoredWeight(Object? raw, {required bool negate}) {
     if (raw == null) return null;
     final double weight = (raw as num).toDouble();
@@ -145,7 +149,7 @@ class CsvData {
         // Séries sans répétitions (cardio, gainage, marche du fermier...) :
         // conservées avec 0 répétition pour ne pas perdre la séance ni l'exercice.
         final int repetitions = int.tryParse(row[10].toString().trim()) ??
-            double.tryParse(row[10].toString().trim())?.round() ??
+            _parseNumber(row[10])?.round() ??
             0;
 
         if (currentWorkout!.exercises.isEmpty || row[4].toString() != currentWorkout.exercises.last.name) {
@@ -162,7 +166,7 @@ class CsvData {
         double? weight;
         final weightStr = row[9].toString().trim();
         if (weightStr.isNotEmpty) {
-          weight = double.tryParse(weightStr);
+          weight = _parseNumber(weightStr);
           if (weight != null && weight != 0.0 && ExerciseUtils.isAssisted(currentWorkout.exercises.last.name)) {
             weight = -weight;
           }
@@ -172,7 +176,7 @@ class CsvData {
           type: SetType.fromCsv(row[8].toString()),
           repetitions: repetitions,
           weight: weight,
-          rpe: double.tryParse(row[13].toString()),
+          rpe: _parseNumber(row[13]),
         );
         currentWorkout.exercises.last.sets.add(currentSet);
       }

@@ -226,5 +226,9 @@
   "metricRightThigh": "Cuisse droite",
   "metricLeftCalf": "Mollet gauche",
   "metricRightCalf": "Mollet droit",
-  "bodyweightIncludedHint": "Inclut votre poids du corps (mesures importées)"
+  "bodyweightIncludedHint": "Inclut votre poids du corps (mesures importées)",
+  "importReminderChannelName": "Rappels d'import",
+  "importReminderChannelDescription": "Rappels pour importer vos entraînements Hevy",
+  "notAvailable": "N/D",
+  "shortTons": "t US"
 }

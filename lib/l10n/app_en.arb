@@ -226,5 +226,9 @@
   "metricRightThigh": "Right thigh",
   "metricLeftCalf": "Left calf",
   "metricRightCalf": "Right calf",
-  "bodyweightIncludedHint": "Includes your body weight (imported measurements)"
+  "bodyweightIncludedHint": "Includes your body weight (imported measurements)",
+  "importReminderChannelName": "Import reminders",
+  "importReminderChannelDescription": "Reminders to import your Hevy workouts",
+  "notAvailable": "N/A",
+  "shortTons": "ton"
 }

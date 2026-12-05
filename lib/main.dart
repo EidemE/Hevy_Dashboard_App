@@ -109,6 +109,9 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       orElse: () => files.first,
     );
 
+    // Partage consommé : ne pas le rejouer (hot restart, rattachement de l'activité)
+    ReceiveSharingIntent.instance.reset();
+
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       // Export de mesures (colonne "date") ou d'entraînements ("title", "start_time"...)
       if (await _isMeasurementCsv(csvFile.path)) {
@@ -202,6 +205,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
         lastImportDate: lastImport,
         title: l10n.importReminderTitle,
         body: l10n.importReminderBody,
+        channelName: l10n.importReminderChannelName,
+        channelDescription: l10n.importReminderChannelDescription,
       );
     });
   }

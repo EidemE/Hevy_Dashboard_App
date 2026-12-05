@@ -34,6 +34,7 @@ class MeasurementProvider extends ChangeNotifier {
   MeasurementImportErrorType? _errorType;
   // Un chargement lancé avant un import ne doit pas écraser les données importées
   int _importGeneration = 0;
+  int _lastClearGeneration = 0;
 
   MeasurementData? get data => _data;
   List<Measurement> get measurements => _data?.measurements ?? const [];
@@ -109,7 +110,7 @@ class MeasurementProvider extends ChangeNotifier {
   }
 
   Future<void> _runImport(Future<Uint8List> Function() readBytes) async {
-    _importGeneration++;
+    final int generation = ++_importGeneration;
     _isLoading = true;
     _errorType = null;
     notifyListeners();
@@ -118,6 +119,12 @@ class MeasurementProvider extends ChangeNotifier {
       final String csvContent = utf8.decode(await readBytes());
       final MeasurementData parsed = await _csvService.parseCsv(csvContent);
       await _storageService.saveMeasurementData(parsed);
+      // Mesures effacées pendant l'import : annuler l'écriture
+      if (_lastClearGeneration > generation) {
+        await _storageService.clearMeasurementData();
+        return;
+      }
+      if (generation != _importGeneration) return; // un import plus récent l'emporte
       _data = parsed;
     } catch (e) {
       debugPrint('Erreur lors de l\'import des mesures: $e');
@@ -130,7 +137,7 @@ class MeasurementProvider extends ChangeNotifier {
   }
 
   Future<void> clearData() async {
-    _importGeneration++;
+    _lastClearGeneration = ++_importGeneration;
     _isLoading = true;
     notifyListeners();
 

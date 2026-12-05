@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/csv_data.dart';
-import '../models/exercise_stats.dart';
 import '../models/measurement.dart';
 import '../models/weight_unit.dart';
 
 class StorageService {
   static const String _csvDataKey = 'csv_data';
+  // Ancienne copie des stats (versions < 1.4), jamais relue : nettoyée
   static const String _exerciseStatsKey = 'exercise_stats';
   static const String _weightUnitKey = 'weight_unit';
   static const String _measurementDataKey = 'measurement_data';
@@ -18,6 +18,7 @@ class StorageService {
       final List<Map<String, dynamic>> jsonList = data.map((CsvData item) => item.toJson()).toList();
       final String jsonString = jsonEncode(jsonList);
       await prefs.setString(_csvDataKey, jsonString);
+      await prefs.remove(_exerciseStatsKey); // libère la place de l'ancienne copie
     } catch (e) {
       throw Exception('Error during backup: $e');
     }
@@ -87,41 +88,6 @@ class StorageService {
   Future<bool> hasCsvData() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     return prefs.containsKey(_csvDataKey);
-  }
-
-  // Save exercise statistics
-  Future<void> saveExerciseStats(List<ExerciseStats> stats) async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final List<Map<String, dynamic>> jsonList =
-          stats.map((ExerciseStats item) => item.toJson()).toList();
-      final String jsonString = jsonEncode(jsonList);
-      await prefs.setString(_exerciseStatsKey, jsonString);
-    } catch (e) {
-      throw Exception('Error during stats save: $e');
-    }
-  }
-
-  // Load exercise statistics
-  Future<List<ExerciseStats>> loadExerciseStats() async {
-    try {
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      
-      final String? jsonString = prefs.getString(_exerciseStatsKey);
-
-      if (jsonString == null || jsonString.isEmpty) {
-        return <ExerciseStats>[];
-      }
-
-      final List<dynamic> jsonList = jsonDecode(jsonString) as List<dynamic>;
-      return jsonList
-          .map((dynamic json) =>
-              ExerciseStats.fromJson(json as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      throw Exception('Error during stats loading: $e');
-    }
   }
 
   Future<void> saveWeightUnit(WeightUnit unit) async {

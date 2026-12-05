@@ -10,6 +10,7 @@ import '../../../core/services/csv_service.dart';
 import '../../../core/services/stats_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/utils/load_model.dart';
+import '../../../l10n/app_localizations.dart';
 
 enum ImportErrorType {
   savedDataCorrupted,
@@ -56,7 +57,9 @@ class ImportProvider extends ChangeNotifier {
   LoadModel get loadModel => _loadModel;
   String get weightUnitLabel => _weightUnit.name;
   double get tonsDivisor => _weightUnit == WeightUnit.lb ? 2000.0 : 1000.0;
-  String get tonsUnitLabel => _weightUnit == WeightUnit.lb ? 'ton' : 't';
+  /// Tonne métrique (kg) ou tonne courte US de 2000 lb, libellé traduit.
+  String tonsUnitLabel(AppLocalizations l10n) =>
+      _weightUnit == WeightUnit.lb ? l10n.shortTons : l10n.tons;
 
   void _setWeightUnit(WeightUnit unit) {
     _weightUnit = unit;
@@ -80,6 +83,7 @@ class ImportProvider extends ChangeNotifier {
   // Incrémenté à chaque import : un chargement lancé avant un import
   // ne doit pas écraser les données fraîchement importées.
   int _importGeneration = 0;
+  int _lastClearGeneration = 0;
 
   @visibleForTesting
   void setDataForTesting(List<CsvData> data) {
@@ -169,7 +173,7 @@ class ImportProvider extends ChangeNotifier {
   }
 
   Future<void> _runImport(Future<Uint8List> Function() readBytes) async {
-    _importGeneration++;
+    final int generation = ++_importGeneration;
     _isLoading = true;
     _errorType = null;
     notifyListeners();
@@ -186,23 +190,29 @@ class ImportProvider extends ChangeNotifier {
       }
 
       // Sauvegarder (écrase les données précédentes)
-      final List<ExerciseStats> stats = _computeStats(parsedData);
       await _storageService.saveCsvData(parsedData);
       await _storageService.saveWeightUnit(parsedData.first.weightUnit);
-      await _storageService.saveExerciseStats(stats);
+
+      // Données effacées pendant l'import : annuler l'écriture, ne rien remettre en mémoire
+      if (_lastClearGeneration > generation) {
+        await _storageService.clearCsvData();
+        return;
+      }
+      if (generation != _importGeneration) return; // un import plus récent l'emporte
 
       _data = parsedData;
-      _exerciseStats = stats;
       _setWeightUnit(parsedData.first.weightUnit);
       _lastImportDate = parsedData.first.importedAt;
       _errorType = null;
     } catch (e) {
       debugPrint('Erreur technique lors de l\'importation: $e');
       _errorType = _mapImportException(e);
-      // Ne pas effacer les données existantes en cas d'erreur
-      _loadModel = LoadModel.build(_data, _bodyMeasurements); // modèle des données conservées
+      // Ne pas effacer les données existantes en cas d'erreur :
       // _data reste inchangé pour conserver l'import précédent
     } finally {
+      // Toujours recalculer depuis les données en mémoire et les pesées actuelles
+      // (des mesures peuvent être arrivées pendant l'import)
+      _exerciseStats = _computeStats(_data);
       _isLoading = false;
       notifyListeners();
     }
@@ -211,6 +221,7 @@ class ImportProvider extends ChangeNotifier {
 
   // Effacer toutes les données
   Future<void> clearData() async {
+    _lastClearGeneration = ++_importGeneration; // invalide un chargement ou un import en cours
     _isLoading = true;
     notifyListeners();
 

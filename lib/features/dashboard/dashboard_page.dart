@@ -6,6 +6,7 @@ import '../../widgets/sidebar.dart';
 import '../import/providers/import_provider.dart';
 import 'widgets/exercise_stat_card.dart';
 import '../../core/routing/app_router.dart';
+import '../../core/utils/day_utils.dart';
 import '../../core/utils/workout_metrics.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -154,7 +155,7 @@ class DashboardPage extends StatelessWidget {
               String weightValue;
               final weightUnitLabel = provider.weightUnitLabel;
               final tonsDivisor = provider.tonsDivisor;
-              final tonsUnitLabel = provider.tonsUnitLabel;
+              final tonsUnitLabel = provider.tonsUnitLabel(AppLocalizations.of(context)!);
               if (totalWeight >= tonsDivisor) {
                 weightValue = '${(totalWeight / tonsDivisor).toStringAsFixed(1)} $tonsUnitLabel';
               } else {
@@ -235,9 +236,7 @@ class DashboardPage extends StatelessWidget {
   Widget _buildActivityCalendar(BuildContext context, ImportProvider provider) {
     // Activity data
     final now = DateTime.now();
-    final last10Days = List.generate(10, (index) {
-      return DateTime(now.year, now.month, now.day).subtract(Duration(days: 9 - index));
-    });
+    final last10Days = DayUtils.lastDays(now, 10);
 
     final workoutDurations = <DateTime, int>{};
     for (var csvData in provider.data) {
@@ -304,7 +303,8 @@ class DashboardPage extends StatelessWidget {
 
   Widget _buildDayCircle(BuildContext context, DateTime date, Map<DateTime, int> workoutDurations, DateTime now, [bool isNarrow = false]) {
     final totalMinutes = workoutDurations[date] ?? 0;
-    final hasWorkout = totalMinutes > 0;
+    // Présence d'une séance, même de moins d'une minute (saisie après coup)
+    final hasWorkout = workoutDurations.containsKey(date);
     final isToday = DateTime(now.year, now.month, now.day) == date;
     
     String formattedDuration = '';
@@ -318,7 +318,7 @@ class DashboardPage extends StatelessWidget {
           formattedDuration = '${hours}h';
         }
       } else {
-        formattedDuration = '${totalMinutes}m';
+        formattedDuration = totalMinutes > 0 ? '${totalMinutes}m' : '✓';
       }
     }
     
@@ -373,9 +373,10 @@ class DashboardPage extends StatelessWidget {
   Widget _buildStatsComparison(BuildContext context, ImportProvider provider) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final last30DaysStart = today.subtract(const Duration(days: 29));
-    final previous30DaysStart = today.subtract(const Duration(days: 59));
-    final previous30DaysEnd = today.subtract(const Duration(days: 30));
+    // Jours calendaires (sûrs au changement d'heure) : [J-29, J] et [J-59, J-30]
+    final last30DaysStart = DayUtils.addDays(today, -29);
+    final previous30DaysStart = DayUtils.addDays(today, -59);
+    final previous30DaysEnd = DayUtils.addDays(today, -30);
 
     // 30-day comparison
     final allWorkouts = <({DateTime date, int duration, Set<String> exercises, double totalWeight})>[];
@@ -397,15 +398,13 @@ class DashboardPage extends StatelessWidget {
       }
     }
 
-    final last30Workouts = allWorkouts.where((w) => 
-      w.date.isAfter(last30DaysStart.subtract(const Duration(days: 1))) && 
-      w.date.isBefore(today.add(const Duration(days: 1)))
-    ).toList();
+    final last30Workouts = allWorkouts
+        .where((w) => DayUtils.isWithinDays(w.date, last30DaysStart, today))
+        .toList();
 
-    final previous30Workouts = allWorkouts.where((w) => 
-      w.date.isAfter(previous30DaysStart.subtract(const Duration(days: 1))) && 
-      w.date.isBefore(previous30DaysEnd.add(const Duration(days: 1)))
-    ).toList();
+    final previous30Workouts = allWorkouts
+        .where((w) => DayUtils.isWithinDays(w.date, previous30DaysStart, previous30DaysEnd))
+        .toList();
 
     final last30Count = last30Workouts.length;
     final last30TotalTime = last30Workouts.fold<int>(0, (sum, w) => sum + w.duration);
@@ -629,7 +628,7 @@ class DashboardPage extends StatelessWidget {
                 ],
               )
             : Text(
-                'N/A',
+                AppLocalizations.of(context)!.notAvailable,
                 style: TextStyle(
                   color: Colors.grey[400],
                   fontSize: 14,

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../core/models/exercise_stats.dart';
+import '../core/utils/day_utils.dart';
 import '../core/utils/exercise_utils.dart';
 import '../features/import/providers/import_provider.dart';
 
@@ -149,7 +150,7 @@ class ExerciseStatsHeader extends StatelessWidget {
 
     final provider = Provider.of<ImportProvider>(context, listen: false);
     final tonsDivisor = provider.tonsDivisor;
-    final tonsUnitLabel = provider.tonsUnitLabel;
+    final tonsUnitLabel = provider.tonsUnitLabel(AppLocalizations.of(context)!);
     if (totalWeight >= tonsDivisor) {
       return '${(totalWeight / tonsDivisor).toStringAsFixed(1)} $tonsUnitLabel';
     }
@@ -160,7 +161,7 @@ class ExerciseStatsHeader extends StatelessWidget {
   String _formatDate(BuildContext context, DateTime date) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
+    final yesterday = DayUtils.addDays(today, -1); // sûr au changement d'heure
     final dateOnly = DateTime(date.year, date.month, date.day);
 
     if (dateOnly == today) {
